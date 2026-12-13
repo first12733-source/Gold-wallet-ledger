@@ -191,7 +191,7 @@
       <section id="fullSummaryPage" class="full-summary-page">
         <div class="modal-header">
           <div>
-            <h2 style="margin:0;font-size:17px;color:var(--gold-light);">หน้าสรุปรายปี &amp; รายเดือน/ไตรมาส (M1-M12, Q1-Q4)</h2>
+            <h2 style="margin:0;font-size:17px;color:var(--gold-light);">หน้าสรุปรายปี &amp; งวดประจำปี (M1-M12, Q1-Q4)</h2>
             <p class="subtitle">กดปุ่มแก้ไขเพื่อปรับ Invest, Forecast และยอดถอนได้ทันที</p>
           </div>
           <button type="button" class="btn" onclick="toggleFullSummaryPage(false)">กลับหน้าหลัก</button>
@@ -226,7 +226,7 @@
       <!-- Trade Input Form -->
       <section class="card" id="tradeFormCard">
         <h2 id="formTitle">+ บันทึกรายการซื้อขายทองคำ</h2>
-        <form id="tradeForm" onsubmit="saveTrade(event)">
+        <form id="tradeForm">
           <div class="form-grid">
             <div>
               <label for="fDate">วันที่เทรด</label>
@@ -377,7 +377,9 @@
 
     function escapeHtml(str) {
       if (!str) return '';
-      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      return String(str).replace(/[&<>"']/g, function(m) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+      });
     }
 
     function loadTrades() {
@@ -386,7 +388,7 @@
       try {
         const parsed = JSON.parse(raw);
         return Array.isArray(parsed) ? parsed : [];
-      } catch {
+      } catch (err) {
         return [];
       }
     }
@@ -403,9 +405,9 @@
           const p = JSON.parse(raw);
           meta.years = p.years || {};
           meta.periods = p.periods || {};
-        } catch {}
+        } catch (err) {}
       }
-      DEFAULT_YEARS.forEach(y => {
+      DEFAULT_YEARS.forEach(function(y) {
         if (!meta.years[y]) {
           meta.years[y] = { invest: 0, forecast: DEFAULT_YEAR_GOALS[y] || 0, withdraw: 0 };
         }
@@ -433,21 +435,26 @@
     }
 
     function openSummaryPopup() {
-      document.getElementById('summaryModal').classList.add('open');
+      const modal = document.getElementById('summaryModal');
+      if (modal) modal.classList.add('open');
       render();
     }
 
     function closeSummaryPopup() {
-      document.getElementById('summaryModal').classList.remove('open');
+      const modal = document.getElementById('summaryModal');
+      if (modal) modal.classList.remove('open');
     }
 
     function toggleFullSummaryPage(forceState) {
       isFullSummaryOpen = typeof forceState === 'boolean' ? forceState : !isFullSummaryOpen;
-      document.getElementById('fullSummaryPage').classList.toggle('active', isFullSummaryOpen);
-      render();
-      if (isFullSummaryOpen) {
-        document.getElementById('fullSummaryPage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const el = document.getElementById('fullSummaryPage');
+      if (el) {
+        el.classList.toggle('active', isFullSummaryOpen);
+        if (isFullSummaryOpen) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
       }
+      render();
     }
 
     function onPeriodYearChange(yr) {
@@ -468,16 +475,20 @@
     function saveInlinePlan(editKey, prefixId) {
       const meta = loadPlanMeta();
       const prefix = prefixId ? prefixId + '_' : '';
-      const invest = parseFloat(document.getElementById(prefix + 'inpInvest_' + editKey)?.value) || 0;
-      const forecast = parseFloat(document.getElementById(prefix + 'inpForecast_' + editKey)?.value) || 0;
-      const withdraw = parseFloat(document.getElementById(prefix + 'inpWithdraw_' + editKey)?.value) || 0;
+      const investEl = document.getElementById(prefix + 'inpInvest_' + editKey);
+      const forecastEl = document.getElementById(prefix + 'inpForecast_' + editKey);
+      const withdrawEl = document.getElementById(prefix + 'inpWithdraw_' + editKey);
 
-      if (editKey.startsWith('Y-')) {
+      const invest = parseFloat(investEl ? investEl.value : 0) || 0;
+      const forecast = parseFloat(forecastEl ? forecastEl.value : 0) || 0;
+      const withdraw = parseFloat(withdrawEl ? withdrawEl.value : 0) || 0;
+
+      if (editKey.indexOf('Y-') === 0) {
         const yr = editKey.slice(2);
-        meta.years[yr] = { invest, forecast, withdraw };
-      } else if (editKey.startsWith('P-')) {
+        meta.years[yr] = { invest: invest, forecast: forecast, withdraw: withdraw };
+      } else if (editKey.indexOf('P-') === 0) {
         const rest = editKey.slice(2);
-        meta.periods[rest] = { invest, forecast, withdraw };
+        meta.periods[rest] = { invest: invest, forecast: forecast, withdraw: withdraw };
       }
       savePlanMeta(meta);
       editingPlanKey = null;
@@ -492,7 +503,7 @@
       if (isTradeOpen(t)) return { usd: 0, thb: 0, isOpen: true };
       const diff = t.side === 'BUY' ? (Number(t.exit) - Number(t.entry)) : (Number(t.entry) - Number(t.exit));
       const usd = diff * Number(t.oz);
-      return { usd, thb: usd * (Number(t.fxRate) || 34.5), isOpen: false };
+      return { usd: usd, thb: usd * (Number(t.fxRate) || 34.5), isOpen: false };
     }
 
     function previewPnl() {
@@ -509,5 +520,186 @@
         return;
       }
       const exit = parseFloat(exitRaw);
-      const { usd } = calcPnl({ side, oz, entry, exit });
-      previewEl.textContent = (usd > 0 ? '+
+      const res = calcPnl({ side: side, oz: oz, entry: entry, exit: exit });
+      const sign = res.usd > 0 ? '+$' : (res.usd < 0 ? '-$' : '$');
+      previewEl.textContent = sign + Math.abs(res.usd).toFixed(2);
+      previewEl.className = 'mono ' + (res.usd > 0 ? 'pos' : (res.usd < 0 ? 'neg' : ''));
+    }
+
+    document.getElementById('tradeForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const trades = loadTrades();
+      const exitRaw = document.getElementById('fExit').value;
+      const exitVal = (exitRaw === '' || isNaN(parseFloat(exitRaw))) ? null : parseFloat(exitRaw);
+      
+      const payload = {
+        id: editingId || Date.now(),
+        date: document.getElementById('fDate').value,
+        side: document.getElementById('fSide').value,
+        oz: parseFloat(document.getElementById('fOz').value) || 0,
+        entry: parseFloat(document.getElementById('fEntry').value) || 0,
+        exit: exitVal,
+        fxRate: parseFloat(document.getElementById('fFxRate').value) || 34.5,
+        note: (document.getElementById('fNote').value || '').trim()
+      };
+
+      if (editingId) {
+        const idx = trades.findIndex(function(t) { return t.id === editingId; });
+        if (idx !== -1) trades[idx] = payload;
+        cancelEdit();
+      } else {
+        trades.push(payload);
+        document.getElementById('fOz').value = '';
+        document.getElementById('fEntry').value = '';
+        document.getElementById('fExit').value = '';
+        document.getElementById('fNote').value = '';
+        previewPnl();
+      }
+
+      trades.sort(function(a, b) {
+        return b.date.localeCompare(a.date) || (b.id - a.id);
+      });
+
+      saveTrades(trades);
+      updateYearFilterOptions();
+      render();
+    });
+
+    function editTrade(id) {
+      const t = loadTrades().find(function(item) { return item.id === id; });
+      if (!t) return;
+      editingId = id;
+      document.getElementById('fDate').value = t.date;
+      document.getElementById('fSide').value = t.side;
+      document.getElementById('fOz').value = t.oz;
+      document.getElementById('fEntry').value = t.entry;
+      document.getElementById('fExit').value = isTradeOpen(t) ? '' : t.exit;
+      document.getElementById('fFxRate').value = t.fxRate || 34.5;
+      document.getElementById('fNote').value = t.note || '';
+
+      document.getElementById('tradeFormCard').classList.add('editing');
+      document.getElementById('formTitle').textContent = 'แก้ไขรายการ / ใส่ราคาปิดเพื่อปิดสถานะ';
+      document.getElementById('submitBtn').innerHTML = 'อัปเดตรายการ (<span id="livePnlPreview" class="mono"></span>)';
+      document.getElementById('cancelEditBtn').style.display = 'inline-block';
+      previewPnl();
+      document.getElementById('tradeFormCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (isTradeOpen(t)) {
+        document.getElementById('fExit').focus();
+      }
+    }
+
+    function cancelEdit() {
+      editingId = null;
+      document.getElementById('tradeFormCard').classList.remove('editing');
+      document.getElementById('formTitle').textContent = '+ บันทึกรายการซื้อขายทองคำ';
+      document.getElementById('submitBtn').innerHTML = 'บันทึก (<span id="livePnlPreview" class="mono">เปิดสถานะ</span>)';
+      document.getElementById('cancelEditBtn').style.display = 'none';
+      document.getElementById('fOz').value = '';
+      document.getElementById('fEntry').value = '';
+      document.getElementById('fExit').value = '';
+      document.getElementById('fNote').value = '';
+      document.getElementById('fDate').value = new Date().toISOString().slice(0, 10);
+      previewPnl();
+    }
+
+    function deleteTrade(id) {
+      if (!confirm('ยืนยันว่าต้องการลบรายการนี้?')) return;
+      if (editingId === id) cancelEdit();
+      const updated = loadTrades().filter(function(t) { return t.id !== id; });
+      saveTrades(updated);
+      updateYearFilterOptions();
+      render();
+    }
+
+    function formatMonthWeekLabel(dateStr) {
+      const parts = dateStr.split('-');
+      const year = parseInt(parts[0], 10);
+      const monthIdx = parseInt(parts[1], 10) - 1;
+      const day = parseInt(parts[2], 10);
+      const weekOfMonth = Math.ceil(day / 7);
+      const monthName = THAI_MONTHS[monthIdx] || parts[1];
+      return year + ' ' + monthName + ' Week ' + weekOfMonth;
+    }
+
+    function getMonthWeekKey(dateStr) {
+      const parts = dateStr.split('-');
+      const day = parseInt(parts[2], 10);
+      const weekOfMonth = Math.ceil(day / 7);
+      return parts[0] + '-' + parts[1] + '-W' + weekOfMonth;
+    }
+
+    function fmtUsd(v) {
+      const val = Number(v) || 0;
+      const sign = val > 0 ? '+$' : (val < 0 ? '-$' : '$');
+      return sign + Math.abs(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtCompactUsd(v) {
+      const val = Number(v) || 0;
+      const sign = val > 0 ? '+$' : (val < 0 ? '-$' : '$');
+      const abs = Math.abs(val);
+      if (abs >= 1000000) return sign + (abs / 1000000).toFixed(1) + 'M';
+      if (abs >= 1000) return sign + (abs / 1000).toFixed(1) + 'k';
+      return sign + Math.round(abs).toLocaleString('en-US');
+    }
+
+    function fmtNum(v) { 
+      return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); 
+    }
+
+    function fmtThb(v) { 
+      const val = Number(v) || 0;
+      const sign = val > 0 ? '+฿' : (val < 0 ? '-฿' : '฿');
+      return sign + Math.abs(val).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); 
+    }
+
+    function pnlClass(v) { 
+      return v > 0.001 ? 'pos' : (v < -0.001 ? 'neg' : ''); 
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      currentPage = 1;
+      document.querySelectorAll('.tab-btn').forEach(function(btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === tab);
+      });
+      render();
+    }
+
+    function onYearFilterChange() {
+      currentPage = 1;
+      const monthSel = document.getElementById('filterDailyMonth');
+      if (monthSel) monthSel.value = '';
+      render();
+    }
+
+    function changePageSize() {
+      currentPage = 1;
+      render();
+    }
+
+    function changePage(delta) {
+      currentPage += delta;
+      render();
+    }
+
+    function exportCSV() {
+      const trades = loadTrades();
+      if (!trades.length) {
+        alert('ยังไม่มีข้อมูลให้ส่งออก');
+        return;
+      }
+      const header = ['Date', 'Side', 'Status', 'Volume_oz', 'Entry_USD', 'Exit_USD', 'FX_THB', 'PnL_USD', 'PnL_THB', 'Note'];
+      const lines = [header.join(',')];
+      trades.forEach(function(t) {
+        const res = calcPnl(t);
+        lines.push([
+          t.date,
+          t.side,
+          res.isOpen ? 'OPEN' : 'CLOSED',
+          t.oz,
+          t.entry,
+          res.isOpen ? '' : t.exit,
+          t.fxRate,
+          res.isOpen ? '' : res.usd.toFixed(2),
+          res.isOpen ? '' : res.thb.toFixed(
