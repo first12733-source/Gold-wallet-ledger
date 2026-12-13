@@ -109,7 +109,6 @@
     .badge { padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; display: inline-block; }
     .badge-buy { background: rgba(52, 211, 153, 0.15); color: var(--green); }
     .badge-sell { background: rgba(251, 113, 133, 0.15); color: var(--red); }
-    .badge-open { background: rgba(245, 158, 11, 0.18); color: var(--gold-light); border: 1px solid rgba(245, 158, 11, 0.35); }
     .badge-q { background: rgba(56, 189, 248, 0.16); color: var(--sky); }
     .badge-m { background: rgba(148, 163, 184, 0.14); color: var(--text); }
     .progress { width: 100%; height: 6px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-top: 6px; }
@@ -117,7 +116,6 @@
     .pagination { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; font-size: 12px; color: var(--muted); }
     .pagination-btns { display: flex; align-items: center; gap: 6px; }
 
-    /* กราฟรายปี */
     .chart-box {
       margin-top: 14px;
       background: #090d16;
@@ -130,7 +128,6 @@
     }
     .legend-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 5px; vertical-align: middle; }
 
-    /* Pop-up Modal & Full Summary View */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -180,9 +177,9 @@
         </div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;">
-        <button class="btn btn-gold" onclick="openSummaryPopup()">หน้าสรุปรายปี (Pop-up)</button>
-        <button class="btn btn-sky" onclick="toggleFullSummaryPage()">เปิดหน้าสรุป</button>
-        <button class="btn" onclick="exportCSV()">ส่งออก CSV</button>
+        <button type="button" class="btn btn-gold" onclick="openSummaryPopup()">หน้าสรุปรายปี (Pop-up)</button>
+        <button type="button" class="btn btn-sky" onclick="toggleFullSummaryPage()">เปิดหน้าสรุป</button>
+        <button type="button" class="btn" onclick="exportCSV()">ส่งออก CSV</button>
       </div>
     </div>
   </header>
@@ -192,10 +189,10 @@
       <section id="fullSummaryPage" class="full-summary-page">
         <div class="modal-header">
           <div>
-            <h2 style="margin:0;font-size:17px;color:var(--gold-light);">หน้าสรุปรายปี &amp; ปีปัจจุบัน (M1–M12, Q1–Q4) + กราฟรายปี</h2>
-            <p class="subtitle">กดปุ่ม ✎ เพื่อแก้ไข Invest, Forecast และ ถอน ในแต่ละแถวได้ทันที</p>
+            <h2 style="margin:0;font-size:17px;color:var(--gold-light);">หน้าสรุปรายปี &amp; ปีปัจจุบัน (M1-M12, Q1-Q4) + กราฟรายปี</h2>
+            <p class="subtitle">กดปุ่มแก้ไขเพื่อปรับ Invest, Forecast และถอนในแต่ละแถวได้ทันที</p>
           </div>
-          <button class="btn" onclick="toggleFullSummaryPage(false)">← กลับหน้าหลัก</button>
+          <button type="button" class="btn" onclick="toggleFullSummaryPage(false)">กลับหน้าหลัก</button>
         </div>
         <div id="fullSummaryMount"></div>
       </section>
@@ -228,36 +225,36 @@
         <form id="tradeForm" onsubmit="saveTrade(event)">
           <div class="form-grid">
             <div>
-              <label>วันที่เทรด</label>
+              <label for="fDate">วันที่เทรด</label>
               <input type="date" id="fDate" required />
             </div>
             <div>
-              <label>ฝั่ง (Side)</label>
+              <label for="fSide">ฝั่ง (Side)</label>
               <select id="fSide" onchange="previewPnl()">
                 <option value="BUY">BUY (ซื้อขึ้น / Long)</option>
                 <option value="SELL">SELL (ขายลง / Short)</option>
               </select>
             </div>
             <div>
-              <label>ปริมาณ V(oz)</label>
+              <label for="fOz">ปริมาณ V(oz)</label>
               <input type="number" step="0.001" min="0.001" id="fOz" placeholder="0.10" oninput="previewPnl()" required class="mono" />
             </div>
             <div>
-              <label>ราคาเข้า Entry (USD/oz)</label>
+              <label for="fEntry">ราคาเข้า Entry (USD/oz)</label>
               <input type="number" step="0.01" min="0" id="fEntry" placeholder="2650.50" oninput="previewPnl()" required class="mono" />
             </div>
             <div>
-              <label>ราคาปิด Exit (เว้นว่างได้)</label>
+              <label for="fExit">ราคาปิด Exit (เว้นว่างได้)</label>
               <input type="number" step="0.01" min="0" id="fExit" placeholder="ยังไม่ปิดให้เว้นว่าง" oninput="previewPnl()" class="mono" />
             </div>
             <div>
-              <label>เรท THB/USD</label>
+              <label for="fFxRate">เรท THB/USD</label>
               <input type="number" step="0.01" id="fFxRate" value="34.50" oninput="previewPnl()" class="mono" />
             </div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;align-items:end;">
             <div style="flex:1;min-width:200px;">
-              <label>หมายเหตุ / กลยุทธ์</label>
+              <label for="fNote">หมายเหตุ / กลยุทธ์</label>
               <input type="text" id="fNote" placeholder="เช่น Sniper, Breakout, DCA..." />
             </div>
             <div style="display:flex;gap:8px;">
@@ -296,19 +293,19 @@
       <section class="card" id="summarySection">
         <div class="toolbar">
           <div class="tabs">
-            <button data-tab="ledger" class="tab-btn active" onclick="switchTab('ledger')">รายการทั้งหมด</button>
-            <button data-tab="daily" class="tab-btn" onclick="switchTab('daily')">สรุปรายวัน</button>
-            <button data-tab="weekly" class="tab-btn" onclick="switchTab('weekly')">สรุปรายสัปดาห์</button>
-            <button data-tab="monthly" class="tab-btn" onclick="switchTab('monthly')">สรุปรายเดือน (ม.ค.–ธ.ค.)</button>
-            <button data-tab="yearly" class="tab-btn" onclick="switchTab('yearly')">สรุปรายปี</button>
+            <button type="button" data-tab="ledger" class="tab-btn active" onclick="switchTab('ledger')">รายการทั้งหมด</button>
+            <button type="button" data-tab="daily" class="tab-btn" onclick="switchTab('daily')">สรุปรายวัน</button>
+            <button type="button" data-tab="weekly" class="tab-btn" onclick="switchTab('weekly')">สรุปรายสัปดาห์</button>
+            <button type="button" data-tab="monthly" class="tab-btn" onclick="switchTab('monthly')">สรุปรายเดือน (ม.ค.-ธ.ค.)</button>
+            <button type="button" data-tab="yearly" class="tab-btn" onclick="switchTab('yearly')">สรุปรายปี</button>
           </div>
           <div class="toolbar-controls">
             <div id="dailyMonthFilterWrap" style="display:none;align-items:center;gap:6px;">
-              <label style="margin:0;">เดือน:</label>
+              <label for="filterDailyMonth" style="margin:0;">เดือน:</label>
               <select id="filterDailyMonth" onchange="render()" style="width:165px;"></select>
             </div>
             <div id="pageSizeWrap" style="display:flex;align-items:center;gap:6px;">
-              <label style="margin:0;">ต่อหน้า:</label>
+              <label for="pageSizeSelect" style="margin:0;">ต่อหน้า:</label>
               <select id="pageSizeSelect" onchange="changePageSize()" style="width:85px;">
                 <option value="All">All</option>
                 <option value="5">5</option>
@@ -317,7 +314,7 @@
               </select>
             </div>
             <div style="display:flex;align-items:center;gap:6px;">
-              <label style="margin:0;">กรองปี:</label>
+              <label for="filterYear" style="margin:0;">กรองปี:</label>
               <select id="filterYear" onchange="onYearFilterChange()" style="width:135px;"></select>
             </div>
           </div>
@@ -345,12 +342,12 @@
       <div class="modal-header">
         <div>
           <h2 style="margin:0;font-size:18px;color:var(--gold-light);">สรุปรายปี &amp; ปีปัจจุบัน (Pop-up)</h2>
-          <p class="subtitle">ดูตารางสรุปรายปี กราฟเปรียบเทียบ Actual vs Forecast และงวด M1–M12, Q1–Q4 ได้ในหน้าต่างเดียว</p>
+          <p class="subtitle">ดูตารางสรุปรายปี กราฟเปรียบเทียบ Actual vs Forecast และงวด M1-M12, Q1-Q4 ได้ในหน้าต่างเดียว</p>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
-          <label style="margin:0;">ปีปัจจุบัน:</label>
+          <label for="periodYearSelect" style="margin:0;">ปีปัจจุบัน:</label>
           <select id="periodYearSelect" onchange="render()" style="width:95px;padding:6px 8px;font-size:12px;"></select>
-          <button type="button" class="btn btn-gold" onclick="closeSummaryPopup()">ปิดหน้าต่าง ✕</button>
+          <button type="button" class="btn btn-gold" onclick="closeSummaryPopup()">ปิดหน้าต่าง</button>
         </div>
       </div>
       <div id="popupSummaryMount"></div>
@@ -362,4 +359,215 @@
     const PLAN_META_KEY = 'gold_wallet_plan_meta_v1';
     const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 
-    const DEFAULT_YEARS = ['2024', '20
+    const DEFAULT_YEARS = ['2024', '2025', '2026', '2027', '2028', '2029', '2030'];
+    const DEFAULT_YEAR_GOALS = { '2024': 5000, '2025': 10000, '2026': 20000, '2027': 35000, '2028': 55000, '2029': 80000, '2030': 120000 };
+
+    let currentTab = 'ledger';
+    let editingId = null;
+    let currentPage = 1;
+    let editingPlanKey = null;
+    let isFullSummaryOpen = false;
+
+    function loadTrades() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      try {
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+    function saveTrades(trades) { localStorage.setItem(STORAGE_KEY, JSON.stringify(trades)); }
+
+    function loadPlanMeta() {
+      const raw = localStorage.getItem(PLAN_META_KEY);
+      let meta = { years: {}, periods: {} };
+      if (raw) {
+        try {
+          const p = JSON.parse(raw);
+          meta.years = p.years || {};
+          meta.periods = p.periods || {};
+        } catch {}
+      }
+      DEFAULT_YEARS.forEach(y => {
+        if (!meta.years[y]) {
+          meta.years[y] = { invest: 0, forecast: DEFAULT_YEAR_GOALS[y] || 0, withdraw: 0 };
+        }
+      });
+      return meta;
+    }
+    function savePlanMeta(meta) { localStorage.setItem(PLAN_META_KEY, JSON.stringify(meta)); }
+
+    function getYearConfig(meta, yr) {
+      if (!meta.years[yr]) {
+        meta.years[yr] = { invest: 0, forecast: DEFAULT_YEAR_GOALS[yr] || 0, withdraw: 0 };
+      }
+      return meta.years[yr];
+    }
+
+    function getPeriodConfig(meta, yr, code) {
+      const key = yr + '-' + code;
+      if (!meta.periods[key]) {
+        meta.periods[key] = { invest: 0, forecast: 0, withdraw: 0 };
+      }
+      return meta.periods[key];
+    }
+
+    function openSummaryPopup() {
+      document.getElementById('summaryModal').classList.add('open');
+      render();
+    }
+
+    function closeSummaryPopup() {
+      document.getElementById('summaryModal').classList.remove('open');
+    }
+
+    function toggleFullSummaryPage(forceState) {
+      isFullSummaryOpen = typeof forceState === 'boolean' ? forceState : !isFullSummaryOpen;
+      document.getElementById('fullSummaryPage').classList.toggle('active', isFullSummaryOpen);
+      render();
+      if (isFullSummaryOpen) {
+        document.getElementById('fullSummaryPage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function startEditPlan(editKey) {
+      editingPlanKey = editKey;
+      render();
+    }
+
+    function cancelEditPlan() {
+      editingPlanKey = null;
+      render();
+    }
+
+    function saveInlinePlan(editKey, prefixId) {
+      const meta = loadPlanMeta();
+      const selPrefix = prefixId ? prefixId + '_' : '';
+      const invest = parseFloat(document.getElementById(selPrefix + 'inpInvest_' + editKey)?.value) || 0;
+      const forecast = parseFloat(document.getElementById(selPrefix + 'inpForecast_' + editKey)?.value) || 0;
+      const withdraw = parseFloat(document.getElementById(selPrefix + 'inpWithdraw_' + editKey)?.value) || 0;
+
+      if (editKey.startsWith('Y-')) {
+        const yr = editKey.slice(2);
+        meta.years[yr] = { invest, forecast, withdraw };
+      } else if (editKey.startsWith('P-')) {
+        const rest = editKey.slice(2);
+        meta.periods[rest] = { invest, forecast, withdraw };
+      }
+
+      savePlanMeta(meta);
+      editingPlanKey = null;
+      render();
+    }
+
+    function isTradeOpen(t) {
+      return t.exit === null || t.exit === undefined || t.exit === '' || isNaN(Number(t.exit));
+    }
+
+    function calcPnl(t) {
+      if (isTradeOpen(t)) return { usd: 0, thb: 0, isOpen: true };
+      const diff = t.side === 'BUY' ? (t.exit - t.entry) : (t.entry - t.exit);
+      const usd = diff * t.oz;
+      return { usd, thb: usd * (t.fxRate || 34.5), isOpen: false };
+    }
+
+    function previewPnl() {
+      const side = document.getElementById('fSide').value;
+      const oz = parseFloat(document.getElementById('fOz').value) || 0;
+      const entry = parseFloat(document.getElementById('fEntry').value) || 0;
+      const exitRaw = document.getElementById('fExit').value;
+      const previewEl = document.getElementById('livePnlPreview');
+      if (!previewEl) return;
+
+      if (exitRaw === '' || isNaN(parseFloat(exitRaw))) {
+        previewEl.textContent = 'เปิดสถานะ';
+        return;
+      }
+      const exit = parseFloat(exitRaw);
+      const { usd } = calcPnl({ side, oz, entry, exit });
+      previewEl.textContent = (usd >= 0 ? '+$' : '-$') + Math.abs(usd).toFixed(2);
+    }
+
+    function saveTrade(e) {
+      e.preventDefault();
+      const trades = loadTrades();
+      const exitRaw = document.getElementById('fExit').value;
+      const exitVal = (exitRaw === '' || isNaN(parseFloat(exitRaw))) ? null : parseFloat(exitRaw);
+
+      const payload = {
+        id: editingId || Date.now(),
+        date: document.getElementById('fDate').value,
+        side: document.getElementById('fSide').value,
+        oz: parseFloat(document.getElementById('fOz').value),
+        entry: parseFloat(document.getElementById('fEntry').value),
+        exit: exitVal,
+        fxRate: parseFloat(document.getElementById('fFxRate').value) || 34.5,
+        note: document.getElementById('fNote').value.trim()
+      };
+
+      if (editingId) {
+        const idx = trades.findIndex(t => t.id === editingId);
+        if (idx !== -1) trades[idx] = payload;
+        cancelEdit();
+      } else {
+        trades.push(payload);
+        ['fOz', 'fEntry', 'fExit', 'fNote'].forEach(id => document.getElementById(id).value = '');
+        previewPnl();
+      }
+
+      trades.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+      saveTrades(trades);
+      currentPage = 1;
+      render();
+    }
+
+    function editTrade(id) {
+      const t = loadTrades().find(item => item.id === id);
+      if (!t) return;
+      editingId = id;
+      document.getElementById('fDate').value = t.date;
+      document.getElementById('fSide').value = t.side;
+      document.getElementById('fOz').value = t.oz;
+      document.getElementById('fEntry').value = t.entry;
+      document.getElementById('fExit').value = isTradeOpen(t) ? '' : t.exit;
+      document.getElementById('fFxRate').value = t.fxRate || 34.5;
+      document.getElementById('fNote').value = t.note || '';
+
+      document.getElementById('tradeFormCard').classList.add('editing');
+      document.getElementById('formTitle').textContent = 'แก้ไขรายการ / ใส่ราคาปิดเพื่อปิดสถานะ';
+      document.getElementById('submitBtn').innerHTML = 'อัปเดตรายการ (<span id="livePnlPreview" class="mono"></span>)';
+      document.getElementById('cancelEditBtn').style.display = 'inline-block';
+      previewPnl();
+
+      document.getElementById('tradeFormCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (isTradeOpen(t)) {
+        document.getElementById('fExit').focus();
+      }
+    }
+
+    function cancelEdit() {
+      editingId = null;
+      document.getElementById('tradeFormCard').classList.remove('editing');
+      document.getElementById('formTitle').textContent = '+ บันทึกรายการซื้อขายทองคำ';
+      document.getElementById('submitBtn').innerHTML = 'บันทึก (<span id="livePnlPreview" class="mono">เปิดสถานะ</span>)';
+      document.getElementById('cancelEditBtn').style.display = 'none';
+      ['fOz', 'fEntry', 'fExit', 'fNote'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('fDate').value = new Date().toISOString().slice(0, 10);
+      previewPnl();
+    }
+
+    function deleteTrade(id) {
+      if (editingId === id) cancelEdit();
+      saveTrades(loadTrades().filter(t => t.id !== id));
+      render();
+    }
+
+    function formatMonthWeekLabel(dateStr) {
+      const [yStr, mStr, dStr] = dateStr.split('-');
+      const year = parseInt(yStr, 10);
+      const monthIdx = parseInt(mStr, 10) - 1;
+      const day = parseInt(dStr, 10);
+      const weekOfMonth = Math.ceil(day / 7);
+      const monthName = THAI_MONTHS
