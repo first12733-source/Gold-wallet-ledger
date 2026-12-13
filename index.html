@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gold Wallet Trading Ledger — บันทึกและสรุปยอดซื้อขายทองคำ</title>
+  <!-- Chart.js for Equity Curve -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -48,12 +50,16 @@
     .btn {
       padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 600;
       cursor: pointer; border: 1px solid var(--border); background: #1e293b; color: var(--text);
+      transition: all 0.2s;
     }
     .btn:hover:not(:disabled) { background: #334155; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-gold { background: var(--gold); color: #0f172a; border-color: var(--gold); }
     .btn-gold:hover:not(:disabled) { background: var(--gold-light); }
     .btn-sm { padding: 5px 9px; font-size: 11px; }
+    .btn-outline-gold { border-color: var(--gold); color: var(--gold); background: transparent; }
+    .btn-outline-gold:hover { background: rgba(245, 158, 11, 0.1); }
+    
     main { padding: 24px 0 48px; display: grid; gap: 20px; }
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
     .grid-main { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
@@ -106,6 +112,30 @@
     .plan-item { background: #090d16; border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; font-size: 12px; }
     .pagination { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; font-size: 12px; color: var(--muted); }
     .pagination-btns { display: flex; align-items: center; gap: 6px; }
+
+    /* Modal Styling */
+    .modal-backdrop {
+      position: fixed; top:0; left:0; width:100%; height:100%;
+      background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(4px);
+      z-index: 1000; display: none; align-items: center; justify-content: center; padding: 16px;
+      overflow-y: auto;
+    }
+    .modal-backdrop.active { display: flex; }
+    .modal-content {
+      width: 100%; max-width: 1100px; max-height: 90vh;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+    }
+    .modal-header {
+      padding: 18px 24px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      background: #0b1120;
+    }
+    .modal-header h2 { margin: 0; font-size: 18px; color: var(--gold-light); }
+    .modal-body { padding: 24px; overflow-y: auto; flex: 1; }
+    .chart-container { background: #090d16; border-radius: 12px; padding: 16px; border: 1px solid var(--border); margin-bottom: 24px; }
+    .growth-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 16px; }
   </style>
 </head>
 <body>
@@ -119,6 +149,7 @@
         </div>
       </div>
       <div style="display:flex;gap:8px;">
+        <button class="btn btn-outline-gold" onclick="openGrowthModal()">📈 วิเคราะห์ความเติบโต (Equity Curve)</button>
         <button class="btn" onclick="exportCSV()">ส่งออก CSV</button>
       </div>
     </div>
@@ -278,34 +309,132 @@
     </main>
   </div>
 
+  <!-- MODAL FOR EQUITY CURVE & PLAN -->
+  <div id="growthModal" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>📊 แผนเติบโตและกราฟสะสมความมั่งคั่ง (Equity Curve)</h2>
+        <button class="btn" onclick="closeGrowthModal()">✕ ปิด</button>
+      </div>
+      <div class="modal-body">
+        <!-- Chart -->
+        <div class="chart-container">
+          <canvas id="equityChart" height="90"></canvas>
+        </div>
+
+        <!-- Form for Easy Entry -->
+        <div class="card" style="margin-bottom:20px;background:#090d16;">
+          <h3 style="margin-top:0;font-size:14px;color:var(--gold-light);">➕ เพิ่ม/บันทึกข้อมูลรอบ (รายเดือน, ราย Quarter, รายปี)</h3>
+          <form id="growthForm" onsubmit="saveGrowthEntry(event)">
+            <div class="growth-form-grid">
+              <div>
+                <label>รหัสช่วงเวลา</label>
+                <input type="text" id="gPeriod" placeholder="เช่น M1 2026, 2026" required />
+              </div>
+              <div>
+                <label>ประเภท</label>
+                <select id="gType">
+                  <option value="monthly">รายเดือน (Monthly)</option>
+                  <option value="quarterly">ราย Quarter (Quarterly)</option>
+                  <option value="yearly">รายปี (Yearly)</option>
+                </select>
+              </div>
+              <div>
+                <label>เงินทุนตั้งต้น (Invest)</label>
+                <input type="number" step="0.01" id="gInvest" placeholder="0" class="mono" required />
+              </div>
+              <div>
+                <label>เป้าหมาย (Forecast)</label>
+                <input type="number" step="0.01" id="gForecast" placeholder="0" class="mono" />
+              </div>
+              <div>
+                <label>กำไรจริง (Actual $)</label>
+                <input type="number" step="0.01" id="gActualUsd" placeholder="0" class="mono" />
+              </div>
+              <div>
+                <label>กำไรจริง (%)</label>
+                <input type="number" step="0.01" id="gActualPct" placeholder="0" class="mono" />
+              </div>
+              <div>
+                <label>เงินเติม (Plus)</label>
+                <input type="number" step="0.01" id="gPlus" placeholder="0" class="mono" />
+              </div>
+              <div>
+                <label>ถอนกำไร (Withdraw)</label>
+                <input type="number" step="0.01" id="gWithdraw" placeholder="0" class="mono" />
+              </div>
+              <div style="display:flex;align-items:end;">
+                <button type="submit" class="btn btn-gold" style="width:100%;">บันทึกข้อมูล</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Dynamic Data Table following layout -->
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ช่วงเวลา</th>
+                <th>ประเภท</th>
+                <th class="right">Invest ($)</th>
+                <th class="right">Forecast ($)</th>
+                <th class="right">Actual ($)</th>
+                <th class="right">% Actual</th>
+                <th class="right">Plus ($)</th>
+                <th class="right">Withdraw ($)</th>
+                <th class="right">Running Total ($)</th>
+                <th class="center">ลบ</th>
+              </tr>
+            </thead>
+            <tbody id="growthTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = 'gold_wallet_trades_v1';
     const GOALS_KEY = 'gold_wallet_goals_v1';
+    const GROWTH_KEY = 'gold_wallet_growth_v1';
     const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 
     let currentTab = 'ledger';
     let editingId = null;
     let currentPage = 1;
+    let equityChartInstance = null;
 
     const DEFAULT_GOALS = { 2024: 5000, 2025: 10000, 2026: 20000, 2027: 35000, 2028: 55000, 2029: 80000, 2030: 120000 };
 
     function loadTrades() {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return [];
-      try {
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
+      try { const parsed = JSON.parse(raw); return Array.isArray(parsed) ? parsed : []; } catch { return []; }
     }
     function saveTrades(trades) { localStorage.setItem(STORAGE_KEY, JSON.stringify(trades)); }
     function loadGoals() { const raw = localStorage.getItem(GOALS_KEY); return raw ? JSON.parse(raw) : { ...DEFAULT_GOALS }; }
 
-    function isTradeOpen(t) {
-      return t.exit === null || t.exit === undefined || t.exit === '' || isNaN(Number(t.exit));
+    function loadGrowth() {
+      const raw = localStorage.getItem(GROWTH_KEY);
+      if (!raw) {
+        // Default seed data matching user's visual reference
+        const seed = [
+          { id: 1, period: '2024', type: 'yearly', invest: 10359, forecast: 1554, actualUsd: 2070, actualPct: 20, plus: 0, withdraw: 4493 },
+          { id: 2, period: '2025', type: 'yearly', invest: 8536, forecast: 2145, actualUsd: 5212, actualPct: 61, plus: 0, withdraw: 5523 },
+          { id: 3, period: 'M1 2026', type: 'monthly', invest: 8220, forecast: 210, actualUsd: 1521, actualPct: 18.5, plus: 0, withdraw: 600 },
+          { id: 4, period: 'M2 2026', type: 'monthly', invest: 9196, forecast: 210, actualUsd: 1474, actualPct: 16.0, plus: 0, withdraw: 470 },
+          { id: 5, period: 'M3 2026', type: 'monthly', invest: 10200, forecast: 210, actualUsd: 500, actualPct: 4.9, plus: 0, withdraw: 460 },
+          { id: 6, period: 'Q1 2026', type: 'quarterly', invest: 27616, forecast: 630, actualUsd: 3495, actualPct: 41.5, plus: 0, withdraw: 1530 }
+        ];
+        saveGrowth(seed);
+        return seed;
+      }
+      try { return JSON.parse(raw); } catch { return []; }
     }
+    function saveGrowth(data) { localStorage.setItem(GROWTH_KEY, JSON.stringify(data)); }
 
+    function isTradeOpen(t) { return t.exit === null || t.exit === undefined || t.exit === '' || isNaN(Number(t.exit)); }
     function calcPnl(t) {
       if (isTradeOpen(t)) return { usd: 0, thb: 0, isOpen: true };
       const diff = t.side === 'BUY' ? (t.exit - t.entry) : (t.entry - t.exit);
@@ -320,11 +449,7 @@
       const exitRaw = document.getElementById('fExit').value;
       const previewEl = document.getElementById('livePnlPreview');
       if (!previewEl) return;
-
-      if (exitRaw === '' || isNaN(parseFloat(exitRaw))) {
-        previewEl.textContent = 'เปิดสถานะ';
-        return;
-      }
+      if (exitRaw === '' || isNaN(parseFloat(exitRaw))) { previewEl.textContent = 'เปิดสถานะ'; return; }
       const exit = parseFloat(exitRaw);
       const { usd } = calcPnl({ side, oz, entry, exit });
       previewEl.textContent = (usd >= 0 ? '+$' : '-$') + Math.abs(usd).toFixed(2);
@@ -382,9 +507,7 @@
       previewPnl();
 
       document.getElementById('tradeFormCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      if (isTradeOpen(t)) {
-        document.getElementById('fExit').focus();
-      }
+      if (isTradeOpen(t)) document.getElementById('fExit').focus();
     }
 
     function cancelEdit() {
@@ -466,24 +589,13 @@
       trades.forEach(t => {
         const { usd, thb, isOpen } = calcPnl(t);
         lines.push([
-          t.date,
-          t.side,
-          isOpen ? 'OPEN' : 'CLOSED',
-          t.oz,
-          t.entry,
-          isOpen ? '' : t.exit,
-          t.fxRate,
-          isOpen ? '' : usd.toFixed(2),
-          isOpen ? '' : thb.toFixed(2),
+          t.date, t.side, isOpen ? 'OPEN' : 'CLOSED', t.oz, t.entry,
+          isOpen ? '' : t.exit, t.fxRate, isOpen ? '' : usd.toFixed(2), isOpen ? '' : thb.toFixed(2),
           '"' + (t.note || '').replace(/"/g, '""') + '"'
         ].join(','));
       });
-      // เพิ่ม '\uFEFF' (BOM) เพื่อให้ Excel อ่านภาษาไทยไม่เพี้ยน
       const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'gold_wallet_trades.csv';
-      a.click();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'gold_wallet_trades.csv'; a.click();
     }
 
     function renderOpenPositions(trades) {
@@ -492,11 +604,7 @@
       document.getElementById('openSummaryText').textContent = openTrades.length + ' ไม้ • รวม ' + openOz.toFixed(3) + ' oz';
 
       const tbody = document.getElementById('openTableBody');
-      if (!openTrades.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="center muted">ไม่มีไม้ที่เปิดค้างอยู่</td></tr>';
-        return;
-      }
-
+      if (!openTrades.length) { tbody.innerHTML = '<tr><td colspan="7" class="center muted">ไม่มีไม้ที่เปิดค้างอยู่</td></tr>'; return; }
       tbody.innerHTML = openTrades.map(t => (
         '<tr>' +
           '<td class="mono">' + t.date + '</td>' +
@@ -530,23 +638,15 @@
       renderOpenPositions(trades);
 
       let netUsd = 0, netThb = 0, totalOz = 0, wins = 0, losses = 0, closedCount = 0, openCount = 0;
-
       trades.forEach(t => {
         const { usd, thb, isOpen } = calcPnl(t);
         totalOz += Number(t.oz || 0);
-        if (isOpen) {
-          openCount++;
-        } else {
-          closedCount++;
-          netUsd += usd;
-          netThb += thb;
-          if (usd > 0) wins++; else if (usd < 0) losses++;
-        }
+        if (isOpen) openCount++;
+        else { closedCount++; netUsd += usd; netThb += thb; if (usd > 0) wins++; else if (usd < 0) losses++; }
       });
 
       const kpiUsdEl = document.getElementById('kpiNetUsd');
-      kpiUsdEl.textContent = fmtUsd(netUsd);
-      kpiUsdEl.className = 'kpi-val mono ' + pnlClass(netUsd);
+      kpiUsdEl.textContent = fmtUsd(netUsd); kpiUsdEl.className = 'kpi-val mono ' + pnlClass(netUsd);
       document.getElementById('kpiNetThb').textContent = '≈ ' + fmtThb(netThb);
       document.getElementById('kpiTotalOz').textContent = totalOz.toFixed(3) + ' oz';
       document.getElementById('kpiTradeCount').textContent = closedCount + ' ปิดแล้ว / ' + openCount + ' เปิดอยู่';
@@ -571,7 +671,6 @@
       const dailyMonthWrap = document.getElementById('dailyMonthFilterWrap');
       const monthSelect = document.getElementById('filterDailyMonth');
       const pageSizeWrap = document.getElementById('pageSizeWrap');
-
       pageSizeWrap.style.display = currentTab === 'ledger' ? 'flex' : 'none';
 
       if (currentTab === 'daily') {
@@ -580,19 +679,13 @@
         const months = Array.from(new Set(closedTrades.map(t => t.date.slice(0, 7)))).sort().reverse();
         const currentMonthVal = monthSelect.value;
         const activeMonth = months.includes(currentMonthVal) ? currentMonthVal : (months[0] || '');
-
-        monthSelect.innerHTML = months.length
-          ? months.map(ym => {
-              const [y, m] = ym.split('-');
-              const label = (THAI_MONTHS[parseInt(m, 10) - 1] || m) + ' ' + y;
-              return '<option value="' + ym + '"' + (ym === activeMonth ? ' selected' : '') + '>' + label + '</option>';
-            }).join('')
-          : '<option value="">ไม่มีข้อมูลเดือน</option>';
+        monthSelect.innerHTML = months.length ? months.map(ym => { const [y, m] = ym.split('-'); return '<option value="' + ym + '"' + (ym === activeMonth ? ' selected' : '') + '>' + (THAI_MONTHS[parseInt(m,10)-1]||m) +' '+y+ '</option>'; }).join('') : '<option value="">ไม่มีข้อมูลเดือน</option>';
       } else {
         dailyMonthWrap.style.display = 'none';
       }
 
       renderTable(trades, goals);
+      renderGrowthModalData();
     }
 
     function aggregateBy(trades, keyFn, labelFn) {
@@ -632,9 +725,7 @@
           document.getElementById('pageIndicator').textContent = currentPage + ' / ' + totalPages;
           document.getElementById('prevPageBtn').disabled = currentPage <= 1;
           document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
-        } else {
-          paginationBar.style.display = 'none';
-        }
+        } else { paginationBar.style.display = 'none'; }
 
         thead.innerHTML = '<tr><th>วันที่</th><th>ฝั่ง</th><th class="right">V(oz)</th><th class="right">Entry (USD)</th><th class="right">Exit (USD)</th><th class="right">กำไร/ขาดทุน (USD)</th><th class="right">เทียบเงินบาท</th><th>หมายเหตุ</th><th class="center">จัดการ</th></tr>';
         tbody.innerHTML = visibleTrades.length ? visibleTrades.map(t => {
@@ -658,7 +749,6 @@
       }
 
       paginationBar.style.display = 'none';
-
       let rows = [], periodTitle = 'ช่วงเวลา';
       if (currentTab === 'daily') {
         periodTitle = 'วันที่ (Daily Closing)';
@@ -682,6 +772,131 @@
         const goalCol = currentTab === 'yearly' ? '<td class="mono right gold">' + (goals[r.key] ? ((r.usd / goals[r.key]) * 100).toFixed(1) + '% ของ $' + goals[r.key].toLocaleString() : '-') + '</td>' : '';
         return '<tr><td><strong>' + r.label + '</strong></td><td class="mono right">' + r.count + '</td><td class="mono right sky">' + wr + '</td><td class="mono right gold">' + r.oz.toFixed(3) + ' oz</td><td class="mono right ' + pnlClass(r.usd) + '">' + fmtUsd(r.usd) + '</td><td class="mono right">' + fmtThb(r.thb) + '</td>' + goalCol + '</tr>';
       }).join('') : '<tr><td colspan="7" class="center muted">ไม่มีข้อมูลสรุปในช่วงเวลานี้</td></tr>';
+    }
+
+    // MODAL/EQUITY CURVE FUNCTIONS
+    function openGrowthModal() {
+      document.getElementById('growthModal').classList.add('active');
+      renderGrowthModalData();
+    }
+
+    function closeGrowthModal() {
+      document.getElementById('growthModal').classList.remove('active');
+    }
+
+    function saveGrowthEntry(e) {
+      e.preventDefault();
+      const growthData = loadGrowth();
+      const id = Date.now();
+      const period = document.getElementById('gPeriod').value;
+      const type = document.getElementById('gType').value;
+      const invest = parseFloat(document.getElementById('gInvest').value) || 0;
+      const forecast = parseFloat(document.getElementById('gForecast').value) || 0;
+      const actualUsd = parseFloat(document.getElementById('gActualUsd').value) || 0;
+      const actualPct = parseFloat(document.getElementById('gActualPct').value) || 0;
+      const plus = parseFloat(document.getElementById('gPlus').value) || 0;
+      const withdraw = parseFloat(document.getElementById('gWithdraw').value) || 0;
+
+      growthData.push({ id, period, type, invest, forecast, actualUsd, actualPct, plus, withdraw });
+      saveGrowth(growthData);
+
+      // Reset form
+      document.getElementById('gPeriod').value = '';
+      document.getElementById('gInvest').value = '';
+      document.getElementById('gForecast').value = '';
+      document.getElementById('gActualUsd').value = '';
+      document.getElementById('gActualPct').value = '';
+      document.getElementById('gPlus').value = '';
+      document.getElementById('gWithdraw').value = '';
+
+      renderGrowthModalData();
+    }
+
+    function deleteGrowthEntry(id) {
+      let data = loadGrowth();
+      data = data.filter(item => item.id !== id);
+      saveGrowth(data);
+      renderGrowthModalData();
+    }
+
+    function renderGrowthModalData() {
+      const data = loadGrowth();
+      const tbody = document.getElementById('growthTableBody');
+      
+      let runningTotal = 0;
+      const labels = [];
+      const balanceHistory = [];
+
+      tbody.innerHTML = data.map(item => {
+        // Calculation logic: Prev Balance + Invest + Plus - Withdraw + ActualUsd
+        // If ActualUsd is 0, defaults to Forecast or keep it purely based on Invest flows
+        const netFlow = item.invest + item.plus - item.withdraw + item.actualUsd;
+        // If no prior history, running total starts with the first netFlow
+        if (runningTotal === 0 && balanceHistory.length === 0) {
+          runningTotal = netFlow;
+        } else {
+          runningTotal += netFlow;
+        }
+
+        balanceHistory.push(runningTotal);
+        labels.push(item.period);
+
+        return '<tr>' +
+          '<td><strong>' + item.period + '</strong></td>' +
+          '<td>' + (item.type === 'yearly' ? 'รายปี' : item.type === 'quarterly' ? 'ราย Quarter' : 'รายเดือน') + '</td>' +
+          '<td class="mono right">' + item.invest.toLocaleString() + '</td>' +
+          '<td class="mono right">' + item.forecast.toLocaleString() + '</td>' +
+          '<td class="mono right ' + pnlClass(item.actualUsd) + '">' + item.actualUsd.toLocaleString() + '</td>' +
+          '<td class="mono right sky">' + item.actualPct + '%</td>' +
+          '<td class="mono right pos">' + (item.plus ? '+' + item.plus.toLocaleString() : '-') + '</td>' +
+          '<td class="mono right neg">' + (item.withdraw ? '-' + item.withdraw.toLocaleString() : '-') + '</td>' +
+          '<td class="mono right gold" style="font-weight:700;">$' + runningTotal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '</td>' +
+          '<td class="center"><button class="btn btn-sm" onclick="deleteGrowthEntry(' + item.id + ')">✕</button></td>' +
+        '</tr>';
+      }).join('');
+
+      updateEquityChart(labels, balanceHistory);
+    }
+
+    function updateEquityChart(labels, data) {
+      const ctx = document.getElementById('equityChart').getContext('2d');
+      if (equityChartInstance) equityChartInstance.destroy();
+
+      equityChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'มูลค่าพอร์ตสะสม (Net Equity Curve)',
+            data: data,
+            borderColor: '#F59E0B',
+            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+            fill: true,
+            tension: 0.3,
+            borderWidth: 3,
+            pointBackgroundColor: '#F59E0B',
+            pointRadius: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#94a3b8' } },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return ' มูลค่า: $' + context.raw.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                }
+              }
+            }
+          },
+          scales: {
+            x: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } },
+            y: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8', callback: value => '$' + value.toLocaleString() } }
+          }
+        }
+      });
     }
 
     document.getElementById('fDate').value = new Date().toISOString().slice(0, 10);
