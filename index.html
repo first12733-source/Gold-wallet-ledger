@@ -48,6 +48,7 @@
     .btn {
       padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 600;
       cursor: pointer; border: 1px solid var(--border); background: #1e293b; color: var(--text);
+      transition: background 0.15s ease;
     }
     .btn:hover:not(:disabled) { background: #334155; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -55,6 +56,8 @@
     .btn-gold:hover:not(:disabled) { background: var(--gold-light); }
     .btn-sky { background: rgba(56, 189, 248, 0.16); color: var(--sky); border-color: rgba(56, 189, 248, 0.4); }
     .btn-sky:hover:not(:disabled) { background: rgba(56, 189, 248, 0.28); }
+    .btn-danger { background: rgba(251, 113, 133, 0.15); color: var(--red); border-color: rgba(251, 113, 133, 0.3); }
+    .btn-danger:hover:not(:disabled) { background: rgba(251, 113, 133, 0.25); }
     .btn-sm { padding: 4px 8px; font-size: 11px; }
     main { padding: 24px 0 48px; display: grid; gap: 20px; }
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
@@ -82,7 +85,7 @@
       background: #090d16; border: 1px solid #334155; color: var(--text); font-size: 13px;
     }
     .inline-input {
-      width: 88px; padding: 4px 6px; border-radius: 6px; font-size: 12px;
+      width: 90px; padding: 4px 6px; border-radius: 6px; font-size: 12px;
       background: #090d16; border: 1px solid var(--gold); color: var(--text); text-align: right;
     }
     input:focus, select:focus { outline: none; border-color: var(--gold); }
@@ -94,14 +97,14 @@
     .tab-btn.active { background: var(--gold); color: #0f172a; }
     .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
     .toolbar-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-    .table-wrap { overflow-x: auto; max-height: 440px; overflow-y: auto; }
+    .table-wrap { overflow-x: auto; max-height: 440px; overflow-y: auto; border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     th {
-      position: sticky; top: 0; background: var(--card); z-index: 2;
-      text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; background: #131c2e; z-index: 2;
+      text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border);
       color: var(--muted); font-size: 11px; text-transform: uppercase; white-space: nowrap;
     }
-    td { padding: 9px 10px; border-bottom: 1px solid rgba(30, 41, 59, 0.7); white-space: nowrap; }
+    td { padding: 9px 12px; border-bottom: 1px solid rgba(30, 41, 59, 0.7); white-space: nowrap; }
     tr:hover td { background: rgba(30, 41, 59, 0.35); }
     tr.q-row td { background: rgba(56, 189, 248, 0.06); font-weight: 600; }
     .right { text-align: right; }
@@ -109,15 +112,12 @@
     .badge { padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; display: inline-block; }
     .badge-buy { background: rgba(52, 211, 153, 0.15); color: var(--green); }
     .badge-sell { background: rgba(251, 113, 133, 0.15); color: var(--red); }
-    .badge-open { background: rgba(245, 158, 11, 0.18); color: var(--gold-light); border: 1px solid rgba(245, 158, 11, 0.35); }
     .badge-q { background: rgba(56, 189, 248, 0.16); color: var(--sky); }
     .badge-m { background: rgba(148, 163, 184, 0.14); color: var(--text); }
     .progress { width: 100%; height: 6px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-top: 6px; }
-    .progress-bar { height: 100%; background: linear-gradient(90deg, var(--gold), var(--green)); }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, var(--gold), var(--green)); transition: width 0.3s ease; }
     .pagination { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; font-size: 12px; color: var(--muted); }
     .pagination-btns { display: flex; align-items: center; gap: 6px; }
-
-    /* กราฟรายปี */
     .chart-box {
       margin-top: 14px;
       background: #090d16;
@@ -129,8 +129,6 @@
       display: flex; flex-wrap: wrap; gap: 14px; font-size: 11px; color: var(--muted); margin-bottom: 8px;
     }
     .legend-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 5px; vertical-align: middle; }
-
-    /* Pop-up Modal & Full Summary View */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -158,7 +156,6 @@
     }
     .modal-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; }
     @media (max-width: 1024px) { .modal-grid { grid-template-columns: 1fr; } }
-
     .full-summary-page {
       display: none;
       background: var(--card);
@@ -180,27 +177,29 @@
         </div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;">
-        <button class="btn btn-gold" onclick="openSummaryPopup()">หน้าสรุปรายปี (Pop-up)</button>
-        <button class="btn btn-sky" onclick="toggleFullSummaryPage()">เปิดหน้าสรุป</button>
-        <button class="btn" onclick="exportCSV()">ส่งออก CSV</button>
+        <button type="button" class="btn btn-gold" onclick="openSummaryPopup()">หน้าสรุปรายปี (Pop-up)</button>
+        <button type="button" class="btn btn-sky" onclick="toggleFullSummaryPage()">เปิดหน้าสรุปเต็ม</button>
+        <button type="button" class="btn" onclick="exportCSV()">ส่งออก CSV</button>
+        <button type="button" class="btn" onclick="exportJSON()">สำรองข้อมูล (JSON)</button>
+        <button type="button" class="btn" onclick="document.getElementById('importFile').click()">กู้คืนข้อมูล</button>
+        <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importJSON(event)" />
       </div>
     </div>
   </header>
-
   <div class="container">
     <main>
-      <!-- โหมดหน้าสรุปเต็ม (เปิดได้เมื่อกด "เปิดหน้าสรุป") -->
       <section id="fullSummaryPage" class="full-summary-page">
         <div class="modal-header">
           <div>
-            <h2 style="margin:0;font-size:17px;color:var(--gold-light);">หน้าสรุปรายปี &amp; ปีปัจจุบัน (M1–M12, Q1–Q4) + กราฟรายปี</h2>
-            <p class="subtitle">กดปุ่ม ✎ เพื่อแก้ไข Invest, Forecast และ ถอน ในแต่ละแถวได้ทันที</p>
+            <h2 style="margin:0;font-size:17px;color:var(--gold-light);">หน้าสรุปรายปี &amp; รายเดือน/ไตรมาส (M1-M12, Q1-Q4)</h2>
+            <p class="subtitle">กดปุ่มแก้ไขเพื่อปรับ Invest, Forecast และยอดถอนได้ทันที</p>
           </div>
-          <button class="btn" onclick="toggleFullSummaryPage(false)">← กลับหน้าหลัก</button>
+          <button type="button" class="btn" onclick="toggleFullSummaryPage(false)">กลับหน้าหลัก</button>
         </div>
         <div id="fullSummaryMount"></div>
       </section>
 
+      <!-- KPI Summary Cards -->
       <section class="grid-4">
         <div class="card">
           <div class="kpi-label">กำไร/ขาดทุนสุทธิ (USD)</div>
@@ -215,7 +214,7 @@
         <div class="card">
           <div class="kpi-label">อัตราชนะ (Win Rate)</div>
           <div id="kpiWinRate" class="kpi-val mono sky">0.0%</div>
-          <div id="kpiWinLoss" class="kpi-sub">ชนะ 0 / แพ้ 0</div>
+          <div id="kpiWinLoss" class="kpi-sub">ชนะ 0 / แพ้ 0 / เสมอ 0</div>
         </div>
         <div class="card">
           <div class="kpi-label">ความคืบหน้า Forecast ปี <span id="kpiTargetYear">2026</span></div>
@@ -224,42 +223,42 @@
         </div>
       </section>
 
-      <!-- ฟอร์มบันทึกรายการซื้อขายทองคำ -->
+      <!-- Trade Input Form -->
       <section class="card" id="tradeFormCard">
         <h2 id="formTitle">+ บันทึกรายการซื้อขายทองคำ</h2>
         <form id="tradeForm" onsubmit="saveTrade(event)">
           <div class="form-grid">
             <div>
-              <label>วันที่เทรด</label>
+              <label for="fDate">วันที่เทรด</label>
               <input type="date" id="fDate" required />
             </div>
             <div>
-              <label>ฝั่ง (Side)</label>
+              <label for="fSide">ฝั่ง (Side)</label>
               <select id="fSide" onchange="previewPnl()">
                 <option value="BUY">BUY (ซื้อขึ้น / Long)</option>
                 <option value="SELL">SELL (ขายลง / Short)</option>
               </select>
             </div>
             <div>
-              <label>ปริมาณ V(oz)</label>
+              <label for="fOz">ปริมาณ V(oz)</label>
               <input type="number" step="0.001" min="0.001" id="fOz" placeholder="0.10" oninput="previewPnl()" required class="mono" />
             </div>
             <div>
-              <label>ราคาเข้า Entry (USD/oz)</label>
-              <input type="number" step="0.01" min="0" id="fEntry" placeholder="2650.50" oninput="previewPnl()" required class="mono" />
+              <label for="fEntry">ราคาเข้า Entry (USD/oz)</label>
+              <input type="number" step="0.01" min="0.01" id="fEntry" placeholder="2650.50" oninput="previewPnl()" required class="mono" />
             </div>
             <div>
-              <label>ราคาปิด Exit (เว้นว่างได้)</label>
+              <label for="fExit">ราคาปิด Exit (เว้นว่าง = ถือต่อ)</label>
               <input type="number" step="0.01" min="0" id="fExit" placeholder="ยังไม่ปิดให้เว้นว่าง" oninput="previewPnl()" class="mono" />
             </div>
             <div>
-              <label>เรท THB/USD</label>
+              <label for="fFxRate">เรท THB/USD</label>
               <input type="number" step="0.01" id="fFxRate" value="34.50" oninput="previewPnl()" class="mono" />
             </div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;align-items:end;">
             <div style="flex:1;min-width:200px;">
-              <label>หมายเหตุ / กลยุทธ์</label>
+              <label for="fNote">หมายเหตุ / กลยุทธ์</label>
               <input type="text" id="fNote" placeholder="เช่น Sniper, Breakout, DCA..." />
             </div>
             <div style="display:flex;gap:8px;">
@@ -272,7 +271,7 @@
         </form>
       </section>
 
-      <!-- ไม้ที่เปิดอยู่ (ยังไม่ปิด) -->
+      <!-- Open Positions -->
       <section class="card card-open" id="openPositionsSection">
         <div class="card-header-row">
           <h2>ไม้ที่เปิดอยู่ (ยังไม่ปิดสถานะ)</h2>
@@ -296,23 +295,23 @@
         </div>
       </section>
 
-      <!-- รายการสรุป -->
+      <!-- Ledger / Aggregation Section -->
       <section class="card" id="summarySection">
         <div class="toolbar">
           <div class="tabs">
-            <button data-tab="ledger" class="tab-btn active" onclick="switchTab('ledger')">รายการทั้งหมด</button>
-            <button data-tab="daily" class="tab-btn" onclick="switchTab('daily')">สรุปรายวัน</button>
-            <button data-tab="weekly" class="tab-btn" onclick="switchTab('weekly')">สรุปรายสัปดาห์</button>
-            <button data-tab="monthly" class="tab-btn" onclick="switchTab('monthly')">สรุปรายเดือน (ม.ค.–ธ.ค.)</button>
-            <button data-tab="yearly" class="tab-btn" onclick="switchTab('yearly')">สรุปรายปี</button>
+            <button type="button" data-tab="ledger" class="tab-btn active" onclick="switchTab('ledger')">รายการทั้งหมด</button>
+            <button type="button" data-tab="daily" class="tab-btn" onclick="switchTab('daily')">สรุปรายวัน</button>
+            <button type="button" data-tab="weekly" class="tab-btn" onclick="switchTab('weekly')">สรุปรายสัปดาห์</button>
+            <button type="button" data-tab="monthly" class="tab-btn" onclick="switchTab('monthly')">สรุปรายเดือน (ม.ค.-ธ.ค.)</button>
+            <button type="button" data-tab="yearly" class="tab-btn" onclick="switchTab('yearly')">สรุปรายปี</button>
           </div>
           <div class="toolbar-controls">
             <div id="dailyMonthFilterWrap" style="display:none;align-items:center;gap:6px;">
-              <label style="margin:0;">เดือน:</label>
+              <label for="filterDailyMonth" style="margin:0;">เดือน:</label>
               <select id="filterDailyMonth" onchange="render()" style="width:165px;"></select>
             </div>
             <div id="pageSizeWrap" style="display:flex;align-items:center;gap:6px;">
-              <label style="margin:0;">ต่อหน้า:</label>
+              <label for="pageSizeSelect" style="margin:0;">ต่อหน้า:</label>
               <select id="pageSizeSelect" onchange="changePageSize()" style="width:85px;">
                 <option value="All">All</option>
                 <option value="5">5</option>
@@ -321,7 +320,7 @@
               </select>
             </div>
             <div style="display:flex;align-items:center;gap:6px;">
-              <label style="margin:0;">กรองปี:</label>
+              <label for="filterYear" style="margin:0;">กรองปี:</label>
               <select id="filterYear" onchange="onYearFilterChange()" style="width:135px;"></select>
             </div>
           </div>
@@ -344,18 +343,18 @@
     </main>
   </div>
 
-  <!-- Pop-up Modal สรุปรายปี + ปีปัจจุบัน + กราฟรายปี -->
+  <!-- Summary Modal Popup -->
   <div id="summaryModal" class="modal-backdrop" onclick="if(event.target===this) closeSummaryPopup()">
     <div class="modal-panel">
       <div class="modal-header">
         <div>
-          <h2 style="margin:0;font-size:18px;color:var(--gold-light);">สรุปรายปี &amp; ปีปัจจุบัน (Pop-up)</h2>
-          <p class="subtitle">ดูตารางสรุปรายปี กราฟเปรียบเทียบ Actual vs Forecast และงวด M1–M12, Q1–Q4 ได้ในหน้าต่างเดียว</p>
+          <h2 style="margin:0;font-size:18px;color:var(--gold-light);">สรุปรายปี &amp; งวดประจำปี (Pop-up)</h2>
+          <p class="subtitle">ดูตารางสรุปรายปี กราฟเปรียบเทียบ Actual vs Forecast และงวด M1-M12, Q1-Q4 ได้ในหน้าเดียว</p>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
-          <label style="margin:0;">ปีปัจจุบัน:</label>
-          <select id="periodYearSelect" onchange="render()" style="width:95px;padding:6px 8px;font-size:12px;"></select>
-          <button type="button" class="btn btn-gold" onclick="closeSummaryPopup()">ปิดหน้าต่าง ✕</button>
+          <label for="periodYearSelect" style="margin:0;">เลือกปี:</label>
+          <select id="periodYearSelect" onchange="onPeriodYearChange(this.value)" style="width:100px;padding:6px 8px;font-size:12px;"></select>
+          <button type="button" class="btn btn-gold" onclick="closeSummaryPopup()">ปิดหน้าต่าง</button>
         </div>
       </div>
       <div id="popupSummaryMount"></div>
@@ -366,15 +365,20 @@
     const STORAGE_KEY = 'gold_wallet_trades_v1';
     const PLAN_META_KEY = 'gold_wallet_plan_meta_v1';
     const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
-
     const DEFAULT_YEARS = ['2024', '2025', '2026', '2027', '2028', '2029', '2030'];
     const DEFAULT_YEAR_GOALS = { '2024': 5000, '2025': 10000, '2026': 20000, '2027': 35000, '2028': 55000, '2029': 80000, '2030': 120000 };
-
+    
     let currentTab = 'ledger';
     let editingId = null;
     let currentPage = 1;
     let editingPlanKey = null;
     let isFullSummaryOpen = false;
+    let selectedPeriodYear = String(new Date().getFullYear());
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
 
     function loadTrades() {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -386,7 +390,10 @@
         return [];
       }
     }
-    function saveTrades(trades) { localStorage.setItem(STORAGE_KEY, JSON.stringify(trades)); }
+
+    function saveTrades(trades) { 
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(trades)); 
+    }
 
     function loadPlanMeta() {
       const raw = localStorage.getItem(PLAN_META_KEY);
@@ -405,7 +412,10 @@
       });
       return meta;
     }
-    function savePlanMeta(meta) { localStorage.setItem(PLAN_META_KEY, JSON.stringify(meta)); }
+
+    function savePlanMeta(meta) { 
+      localStorage.setItem(PLAN_META_KEY, JSON.stringify(meta)); 
+    }
 
     function getYearConfig(meta, yr) {
       if (!meta.years[yr]) {
@@ -440,6 +450,11 @@
       }
     }
 
+    function onPeriodYearChange(yr) {
+      selectedPeriodYear = yr;
+      render();
+    }
+
     function startEditPlan(editKey) {
       editingPlanKey = editKey;
       render();
@@ -452,10 +467,10 @@
 
     function saveInlinePlan(editKey, prefixId) {
       const meta = loadPlanMeta();
-      const selPrefix = prefixId ? prefixId + '_' : '';
-      const invest = parseFloat(document.getElementById(selPrefix + 'inpInvest_' + editKey)?.value) || 0;
-      const forecast = parseFloat(document.getElementById(selPrefix + 'inpForecast_' + editKey)?.value) || 0;
-      const withdraw = parseFloat(document.getElementById(selPrefix + 'inpWithdraw_' + editKey)?.value) || 0;
+      const prefix = prefixId ? prefixId + '_' : '';
+      const invest = parseFloat(document.getElementById(prefix + 'inpInvest_' + editKey)?.value) || 0;
+      const forecast = parseFloat(document.getElementById(prefix + 'inpForecast_' + editKey)?.value) || 0;
+      const withdraw = parseFloat(document.getElementById(prefix + 'inpWithdraw_' + editKey)?.value) || 0;
 
       if (editKey.startsWith('Y-')) {
         const yr = editKey.slice(2);
@@ -464,7 +479,6 @@
         const rest = editKey.slice(2);
         meta.periods[rest] = { invest, forecast, withdraw };
       }
-
       savePlanMeta(meta);
       editingPlanKey = null;
       render();
@@ -476,9 +490,9 @@
 
     function calcPnl(t) {
       if (isTradeOpen(t)) return { usd: 0, thb: 0, isOpen: true };
-      const diff = t.side === 'BUY' ? (t.exit - t.entry) : (t.entry - t.exit);
-      const usd = diff * t.oz;
-      return { usd, thb: usd * (t.fxRate || 34.5), isOpen: false };
+      const diff = t.side === 'BUY' ? (Number(t.exit) - Number(t.entry)) : (Number(t.entry) - Number(t.exit));
+      const usd = diff * Number(t.oz);
+      return { usd, thb: usd * (Number(t.fxRate) || 34.5), isOpen: false };
     }
 
     function previewPnl() {
@@ -491,588 +505,9 @@
 
       if (exitRaw === '' || isNaN(parseFloat(exitRaw))) {
         previewEl.textContent = 'เปิดสถานะ';
+        previewEl.className = 'mono';
         return;
       }
       const exit = parseFloat(exitRaw);
       const { usd } = calcPnl({ side, oz, entry, exit });
-      previewEl.textContent = (usd >= 0 ? '+$' : '-$') + Math.abs(usd).toFixed(2);
-    }
-
-    function saveTrade(e) {
-      e.preventDefault();
-      const trades = loadTrades();
-      const exitRaw = document.getElementById('fExit').value;
-      const exitVal = (exitRaw === '' || isNaN(parseFloat(exitRaw))) ? null : parseFloat(exitRaw);
-
-      const payload = {
-        id: editingId || Date.now(),
-        date: document.getElementById('fDate').value,
-        side: document.getElementById('fSide').value,
-        oz: parseFloat(document.getElementById('fOz').value),
-        entry: parseFloat(document.getElementById('fEntry').value),
-        exit: exitVal,
-        fxRate: parseFloat(document.getElementById('fFxRate').value) || 34.5,
-        note: document.getElementById('fNote').value.trim()
-      };
-
-      if (editingId) {
-        const idx = trades.findIndex(t => t.id === editingId);
-        if (idx !== -1) trades[idx] = payload;
-        cancelEdit();
-      } else {
-        trades.push(payload);
-        ['fOz', 'fEntry', 'fExit', 'fNote'].forEach(id => document.getElementById(id).value = '');
-        previewPnl();
-      }
-
-      trades.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
-      saveTrades(trades);
-      currentPage = 1;
-      render();
-    }
-
-    function editTrade(id) {
-      const t = loadTrades().find(item => item.id === id);
-      if (!t) return;
-      editingId = id;
-      document.getElementById('fDate').value = t.date;
-      document.getElementById('fSide').value = t.side;
-      document.getElementById('fOz').value = t.oz;
-      document.getElementById('fEntry').value = t.entry;
-      document.getElementById('fExit').value = isTradeOpen(t) ? '' : t.exit;
-      document.getElementById('fFxRate').value = t.fxRate || 34.5;
-      document.getElementById('fNote').value = t.note || '';
-
-      document.getElementById('tradeFormCard').classList.add('editing');
-      document.getElementById('formTitle').textContent = '✎ แก้ไขรายการ / ใส่ราคาปิดเพื่อปิดสถานะ';
-      document.getElementById('submitBtn').innerHTML = 'อัปเดตรายการ (<span id="livePnlPreview" class="mono"></span>)';
-      document.getElementById('cancelEditBtn').style.display = 'inline-block';
-      previewPnl();
-
-      document.getElementById('tradeFormCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      if (isTradeOpen(t)) {
-        document.getElementById('fExit').focus();
-      }
-    }
-
-    function cancelEdit() {
-      editingId = null;
-      document.getElementById('tradeFormCard').classList.remove('editing');
-      document.getElementById('formTitle').textContent = '+ บันทึกรายการซื้อขายทองคำ';
-      document.getElementById('submitBtn').innerHTML = 'บันทึก (<span id="livePnlPreview" class="mono">เปิดสถานะ</span>)';
-      document.getElementById('cancelEditBtn').style.display = 'none';
-      ['fOz', 'fEntry', 'fExit', 'fNote'].forEach(id => document.getElementById(id).value = '');
-      document.getElementById('fDate').value = new Date().toISOString().slice(0, 10);
-      previewPnl();
-    }
-
-    function deleteTrade(id) {
-      if (editingId === id) cancelEdit();
-      saveTrades(loadTrades().filter(t => t.id !== id));
-      render();
-    }
-
-    function formatMonthWeekLabel(dateStr) {
-      const [yStr, mStr, dStr] = dateStr.split('-');
-      const year = parseInt(yStr, 10);
-      const monthIdx = parseInt(mStr, 10) - 1;
-      const day = parseInt(dStr, 10);
-      const weekOfMonth = Math.ceil(day / 7);
-      const monthName = THAI_MONTHS[monthIdx] || mStr;
-      return year + ' ' + monthName + ' Week ที่ ' + weekOfMonth;
-    }
-
-    function getMonthWeekKey(dateStr) {
-      const [yStr, mStr, dStr] = dateStr.split('-');
-      const day = parseInt(dStr, 10);
-      const weekOfMonth = Math.ceil(day / 7);
-      return yStr + '-' + mStr + '-W' + weekOfMonth;
-    }
-
-    function fmtUsd(v) { return (v > 0 ? '+$' : v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-    function fmtNum(v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-    function fmtThb(v) { return (v > 0 ? '+฿' : v < 0 ? '-฿' : '฿') + Math.abs(v).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-    function pnlClass(v) { return v > 0 ? 'pos' : v < 0 ? 'neg' : ''; }
-
-    function switchTab(tab) {
-      currentTab = tab;
-      currentPage = 1;
-      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
-      render();
-    }
-
-    function onYearFilterChange() {
-      currentPage = 1;
-      document.getElementById('filterDailyMonth').value = '';
-      render();
-    }
-
-    function changePageSize() {
-      currentPage = 1;
-      render();
-    }
-
-    function changePage(delta) {
-      currentPage += delta;
-      render();
-    }
-
-    function exportCSV() {
-      const trades = loadTrades();
-      const header = ['Date', 'Side', 'Status', 'Volume_oz', 'Entry_USD', 'Exit_USD', 'FX_THB', 'PnL_USD', 'PnL_THB', 'Note'];
-      const lines = [header.join(',')];
-      trades.forEach(t => {
-        const { usd, thb, isOpen } = calcPnl(t);
-        lines.push([
-          t.date,
-          t.side,
-          isOpen ? 'OPEN' : 'CLOSED',
-          t.oz,
-          t.entry,
-          isOpen ? '' : t.exit,
-          t.fxRate,
-          isOpen ? '' : usd.toFixed(2),
-          isOpen ? '' : thb.toFixed(2),
-          '"' + (t.note || '').replace(/"/g, '""') + '"'
-        ].join(','));
-      });
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'gold_wallet_trades.csv';
-      a.click();
-    }
-
-    function renderOpenPositions(trades) {
-      const openTrades = trades.filter(t => isTradeOpen(t));
-      const openOz = openTrades.reduce((sum, t) => sum + Number(t.oz || 0), 0);
-      document.getElementById('openSummaryText').textContent = openTrades.length + ' ไม้ • รวม ' + openOz.toFixed(3) + ' oz';
-
-      const tbody = document.getElementById('openTableBody');
-      if (!openTrades.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="center muted">ไม่มีไม้ที่เปิดค้างอยู่</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = openTrades.map(t => (
-        '<tr>' +
-          '<td class="mono">' + t.date + '</td>' +
-          '<td><span class="badge ' + (t.side === 'BUY' ? 'badge-buy' : 'badge-sell') + '">' + t.side + '</span></td>' +
-          '<td class="mono right gold">' + Number(t.oz).toFixed(3) + '</td>' +
-          '<td class="mono right">' + Number(t.entry).toFixed(2) + '</td>' +
-          '<td class="mono right">' + Number(t.fxRate || 34.5).toFixed(2) + '</td>' +
-          '<td>' + (t.note || '-') + '</td>' +
-          '<td class="center" style="white-space:nowrap;">' +
-            '<button class="btn btn-gold btn-sm" onclick="editTrade(' + t.id + ')">ปิดไม้ / แก้ไข</button> ' +
-            '<button class="btn btn-sm" title="ลบรายการ" onclick="deleteTrade(' + t.id + ')">✕</button>' +
-          '</td>' +
-        '</tr>'
-      )).join('');
-    }
-
-    function buildYearlyTableHtml(sortedYears, closedTrades, meta, prefixId) {
-      const selPrefix = prefixId ? prefixId + '_' : '';
-      const rowsHtml = sortedYears.map(yr => {
-        const cfg = getYearConfig(meta, yr);
-        const actual = closedTrades.filter(t => t.date.startsWith(yr)).reduce((s, t) => s + calcPnl(t).usd, 0);
-        const netBalance = (Number(cfg.invest) || 0) + actual - (Number(cfg.withdraw) || 0);
-        const pct = cfg.forecast > 0 ? ((actual / cfg.forecast) * 100).toFixed(1) + '%' : '-';
-        const editKey = 'Y-' + yr;
-        const isRowEditing = editingPlanKey === editKey;
-
-        if (isRowEditing) {
-          return (
-            '<tr>' +
-              '<td class="mono"><strong>' + yr + '</strong></td>' +
-              '<td class="right"><input id="' + selPrefix + 'inpInvest_' + editKey + '" type="number" step="0.01" class="inline-input mono" value="' + (cfg.invest || 0) + '" /></td>' +
-              '<td class="right"><input id="' + selPrefix + 'inpForecast_' + editKey + '" type="number" step="0.01" class="inline-input mono" value="' + (cfg.forecast || 0) + '" /></td>' +
-              '<td class="right"><input id="' + selPrefix + 'inpWithdraw_' + editKey + '" type="number" step="0.01" class="inline-input mono" value="' + (cfg.withdraw || 0) + '" /></td>' +
-              '<td class="mono right ' + pnlClass(actual) + '">' + fmtUsd(actual) + '</td>' +
-              '<td class="mono right ' + pnlClass(netBalance) + '">' + fmtNum(netBalance) + '</td>' +
-              '<td class="mono right gold">' + pct + '</td>' +
-              '<td class="center" style="white-space:nowrap;">' +
-                '<button class="btn btn-gold btn-sm" onclick="saveInlinePlan(\'' + editKey + '\', \'' + prefixId + '\')">บันทึก</button> ' +
-                '<button class="btn btn-sm" onclick="cancelEditPlan()">✕</button>' +
-              '</td>' +
-            '</tr>'
-          );
-        }
-
-        return (
-          '<tr>' +
-            '<td class="mono"><strong>' + yr + '</strong></td>' +
-            '<td class="mono right">' + fmtNum(cfg.invest) + '</td>' +
-            '<td class="mono right gold">' + fmtNum(cfg.forecast) + '</td>' +
-            '<td class="mono right">' + fmtNum(cfg.withdraw) + '</td>' +
-            '<td class="mono right ' + pnlClass(actual) + '">' + fmtUsd(actual) + '</td>' +
-            '<td class="mono right ' + pnlClass(netBalance) + '">' + fmtNum(netBalance) + '</td>' +
-            '<td class="mono right sky">' + pct + '</td>' +
-            '<td class="center"><button class="btn btn-sm" title="แก้ไข" onclick="startEditPlan(\'' + editKey + '\')">✎</button></td>' +
-          '</tr>'
-        );
-      }).join('');
-
-      return (
-        '<div class="table-wrap">' +
-          '<table>' +
-            '<thead>' +
-              '<tr>' +
-                '<th>ปี</th>' +
-                '<th class="right">Invest</th>' +
-                '<th class="right">Forecast</th>' +
-                '<th class="right">ถอน</th>' +
-                '<th class="right">Actual (USD)</th>' +
-                '<th class="right">ทุนคงเหลือ</th>' +
-                '<th class="right">% Forecast</th>' +
-                '<th class="center">แก้</th>' +
-              '</tr>' +
-            '</thead>' +
-            '<tbody>' + rowsHtml + '</tbody>' +
-          '</table>' +
-        '</div>'
-      );
-    }
-
-    function buildYearlyChartHtml(sortedYears, closedTrades, meta) {
-      const items = sortedYears.map(yr => {
-        const cfg = getYearConfig(meta, yr);
-        const actual = closedTrades.filter(t => t.date.startsWith(yr)).reduce((s, t) => s + calcPnl(t).usd, 0);
-        const forecast = Number(cfg.forecast) || 0;
-        return { yr, actual, forecast };
-      });
-
-      const maxAbs = Math.max(
-        100,
-        ...items.map(d => Math.max(Math.abs(d.actual), Math.abs(d.forecast)))
-      );
-
-      const width = 520;
-      const height = 185;
-      const padLeft = 44;
-      const padRight = 14;
-      const padTop = 18;
-      const padBottom = 28;
-      const plotW = width - padLeft - padRight;
-      const plotH = height - padTop - padBottom;
-      const baseY = padTop + plotH;
-
-      const groupW = plotW / Math.max(1, items.length);
-      const barW = Math.min(18, Math.max(8, groupW * 0.28));
-
-      const barsSvg = items.map((d, idx) => {
-        const cx = padLeft + idx * groupW + groupW / 2;
-        const forecastH = (Math.max(0, d.forecast) / maxAbs) * plotH;
-        const actualAbsH = (Math.abs(d.actual) / maxAbs) * plotH;
-        const actualY = d.actual >= 0 ? (baseY - actualAbsH) : baseY;
-        const actualColor = d.actual >= 0 ? '#34d399' : '#fb7185';
-
-        return (
-          '<g>' +
-            '<rect x="' + (cx - barW - 2).toFixed(1) + '" y="' + (baseY - forecastH).toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + forecastH.toFixed(1) + '" rx="3" fill="rgba(245, 158, 11, 0.35)" stroke="#f59e0b" stroke-width="1" />' +
-            '<rect x="' + (cx + 2).toFixed(1) + '" y="' + actualY.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + actualAbsH.toFixed(1) + '" rx="3" fill="' + actualColor + '" />' +
-            '<text x="' + cx.toFixed(1) + '" y="' + (height - 9) + '" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="monospace">' + d.yr + '</text>' +
-          '</g>'
-        );
-      }).join('');
-
-      return (
-        '<div class="chart-box">' +
-          '<div class="chart-legend">' +
-            '<span><span class="legend-dot" style="background:#f59e0b;"></span>Forecast (USD)</span>' +
-            '<span><span class="legend-dot" style="background:#34d399;"></span>Actual กำไร (USD)</span>' +
-            '<span><span class="legend-dot" style="background:#fb7185;"></span>Actual ขาดทุน (USD)</span>' +
-            '<span class="mono" style="margin-left:auto;">Max: $' + Math.round(maxAbs).toLocaleString() + '</span>' +
-          '</div>' +
-          '<svg viewBox="0 0 ' + width + ' ' + height + '" style="width:100%;height:auto;display:block;">' +
-            '<line x1="' + padLeft + '" y1="' + padTop + '" x2="' + padLeft + '" y2="' + baseY + '" stroke="#334155" stroke-width="1" />' +
-            '<line x1="' + padLeft + '" y1="' + baseY + '" x2="' + (width - padRight) + '" y2="' + baseY + '" stroke="#475569" stroke-width="1" />' +
-            '<text x="' + (padLeft - 6) + '" y="' + (padTop + 4) + '" text-anchor="end" fill="#64748b" font-size="9" font-family="monospace">$' + Math.round(maxAbs).toLocaleString() + '</text>' +
-            '<text x="' + (padLeft - 6) + '" y="' + (baseY + 3) + '" text-anchor="end" fill="#64748b" font-size="9" font-family="monospace">$0</text>' +
-            barsSvg +
-          '</svg>' +
-        '</div>'
-      );
-    }
-
-    function buildPeriodsTableHtml(activePeriodYear, closedTrades, meta, prefixId) {
-      const selPrefix = prefixId ? prefixId + '_' : '';
-      const orderedItems = [
-        { code: 'M1', label: 'M1 (ม.ค.)', type: 'M', months: ['01'] },
-        { code: 'M2', label: 'M2 (ก.พ.)', type: 'M', months: ['02'] },
-        { code: 'M3', label: 'M3 (มี.ค.)', type: 'M', months: ['03'] },
-        { code: 'Q1', label: 'Q1 (M1–M3)', type: 'Q', months: ['01', '02', '03'] },
-        { code: 'M4', label: 'M4 (เม.ย.)', type: 'M', months: ['04'] },
-        { code: 'M5', label: 'M5 (พ.ค.)', type: 'M', months: ['05'] },
-        { code: 'M6', label: 'M6 (มิ.ย.)', type: 'M', months: ['06'] },
-        { code: 'Q2', label: 'Q2 (M4–M6)', type: 'Q', months: ['04', '05', '06'] },
-        { code: 'M7', label: 'M7 (ก.ค.)', type: 'M', months: ['07'] },
-        { code: 'M8', label: 'M8 (ส.ค.)', type: 'M', months: ['08'] },
-        { code: 'M9', label: 'M9 (ก.ย.)', type: 'M', months: ['09'] },
-        { code: 'Q3', label: 'Q3 (M7–M9)', type: 'Q', months: ['07', '08', '09'] },
-        { code: 'M10', label: 'M10 (ต.ค.)', type: 'M', months: ['10'] },
-        { code: 'M11', label: 'M11 (พ.ย.)', type: 'M', months: ['11'] },
-        { code: 'M12', label: 'M12 (ธ.ค.)', type: 'M', months: ['12'] },
-        { code: 'Q4', label: 'Q4 (M10–M12)', type: 'Q', months: ['10', '11', '12'] }
-      ];
-
-      const rowsHtml = orderedItems.map(item => {
-        const cfg = getPeriodConfig(meta, activePeriodYear, item.code);
-        const actual = closedTrades
-          .filter(t => t.date.startsWith(activePeriodYear + '-') && item.months.includes(t.date.slice(5, 7)))
-          .reduce((s, t) => s + calcPnl(t).usd, 0);
-        const netBalance = (Number(cfg.invest) || 0) + actual - (Number(cfg.withdraw) || 0);
-        const pct = cfg.forecast > 0 ? ((actual / cfg.forecast) * 100).toFixed(1) + '%' : '-';
-        const editKey = 'P-' + activePeriodYear + '-' + item.code;
-        const isRowEditing = editingPlanKey === editKey;
-        const badgeHtml = item.type === 'Q'
-          ? '<span class="badge badge-q mono">' + item.code + '</span>'
-          : '<span class="badge badge-m mono">' + item.code + '</span>';
-
-        if (isRowEditing) {
-          return (
-            '<tr class="' + (item.type === 'Q' ? 'q-row' : '') + '">' +
-              '<td>' + badgeHtml + ' <span class="muted" style="font-size:11px;">' + item.label.split(' ')[1] + '</span></td>' +
-              '<td class="right"><input id="' + selPrefix + 'inpInvest_' + editKey + '" type="number" step="0.01" class="inline-input mono" value="' + (cfg.invest || 0) + '" /></td>' +
-              '<td class="right"><input id="' + selPrefix + 'inpForecast_' + editKey + '" type="number" step="0.01" class="inline-input mono" value="' + (cfg.forecast || 0) + '" /></td>' +
-              '<td class="right"><input id="' + selPrefix + 'inpWithdraw_' + editKey + '" type="number" step="0.01" class="inline-input mono" value="' + (cfg.withdraw || 0) + '" /></td>' +
-              '<td class="mono right ' + pnlClass(actual) + '">' + fmtUsd(actual) + '</td>' +
-              '<td class="mono right ' + pnlClass(netBalance) + '">' + fmtNum(netBalance) + '</td>' +
-              '<td class="mono right gold">' + pct + '</td>' +
-              '<td class="center" style="white-space:nowrap;">' +
-                '<button class="btn btn-gold btn-sm" onclick="saveInlinePlan(\'' + editKey + '\', \'' + prefixId + '\')">บันทึก</button> ' +
-                '<button class="btn btn-sm" onclick="cancelEditPlan()">✕</button>' +
-              '</td>' +
-            '</tr>'
-          );
-        }
-
-        return (
-          '<tr class="' + (item.type === 'Q' ? 'q-row' : '') + '">' +
-            '<td>' + badgeHtml + ' <span class="muted" style="font-size:11px;">' + item.label.split(' ')[1] + '</span></td>' +
-            '<td class="mono right">' + fmtNum(cfg.invest) + '</td>' +
-            '<td class="mono right gold">' + fmtNum(cfg.forecast) + '</td>' +
-            '<td class="mono right">' + fmtNum(cfg.withdraw) + '</td>' +
-            '<td class="mono right ' + pnlClass(actual) + '">' + fmtUsd(actual) + '</td>' +
-            '<td class="mono right ' + pnlClass(netBalance) + '">' + fmtNum(netBalance) + '</td>' +
-            '<td class="mono right sky">' + pct + '</td>' +
-            '<td class="center"><button class="btn btn-sm" title="แก้ไข" onclick="startEditPlan(\'' + editKey + '\')">✎</button></td>' +
-          '</tr>'
-        );
-      }).join('');
-
-      return (
-        '<div class="table-wrap">' +
-          '<table>' +
-            '<thead>' +
-              '<tr>' +
-                '<th>งวด</th>' +
-                '<th class="right">Invest</th>' +
-                '<th class="right">Forecast</th>' +
-                '<th class="right">ถอน</th>' +
-                '<th class="right">Actual (USD)</th>' +
-                '<th class="right">ทุนคงเหลือ</th>' +
-                '<th class="right">% Forecast</th>' +
-                '<th class="center">แก้</th>' +
-              '</tr>' +
-            '</thead>' +
-            '<tbody>' + rowsHtml + '</tbody>' +
-          '</table>' +
-        '</div>'
-      );
-    }
-
-    function renderSummaryViews(allTrades, meta, allYears) {
-      const closedTrades = allTrades.filter(t => !isTradeOpen(t));
-      const sortedYears = Array.from(new Set([...DEFAULT_YEARS, ...allYears])).sort();
-
-      const periodYearSel = document.getElementById('periodYearSelect');
-      const currentSelectedPeriodYear = periodYearSel.value || String(new Date().getFullYear());
-      periodYearSel.innerHTML = sortedYears.slice().reverse().map(y => (
-        '<option value="' + y + '"' + (y === currentSelectedPeriodYear ? ' selected' : '') + '>' + y + '</option>'
-      )).join('');
-      const activePeriodYear = periodYearSel.value || currentSelectedPeriodYear;
-
-      const combinedHtml = (
-        '<div class="modal-grid">' +
-          '<div class="card">' +
-            '<h2>สรุปรายปี &amp; กราฟรายปี</h2>' +
-            buildYearlyTableHtml(sortedYears, closedTrades, meta, 'modal') +
-            buildYearlyChartHtml(sortedYears, closedTrades, meta) +
-          '</div>' +
-          '<div class="card">' +
-            '<h2>ปีปัจจุบัน <span class="gold">' + activePeriodYear + '</span> (M1–M12, Q1–Q4)</h2>' +
-            buildPeriodsTableHtml(activePeriodYear, closedTrades, meta, 'modal') +
-          '</div>' +
-        '</div>'
-      );
-
-      document.getElementById('popupSummaryMount').innerHTML = combinedHtml;
-      document.getElementById('fullSummaryMount').innerHTML = combinedHtml;
-    }
-
-    function render() {
-      const allTrades = loadTrades();
-      const meta = loadPlanMeta();
-      const years = Array.from(new Set([...Object.keys(meta.years), ...allTrades.map(t => t.date.slice(0, 4))])).sort().reverse();
-      const filterEl = document.getElementById('filterYear');
-      const selectedYear = filterEl.value || 'ALL';
-      filterEl.innerHTML = '<option value="ALL">ทุกปี (All Years)</option>' + years.map(y => '<option value="' + y + '"' + (y === selectedYear ? ' selected' : '') + '>' + y + '</option>').join('');
-
-      const trades = selectedYear === 'ALL' ? allTrades : allTrades.filter(t => t.date.startsWith(selectedYear));
-      renderOpenPositions(trades);
-      renderSummaryViews(allTrades, meta, years);
-
-      let netUsd = 0, netThb = 0, totalOz = 0, wins = 0, losses = 0, closedCount = 0, openCount = 0;
-
-      trades.forEach(t => {
-        const { usd, thb, isOpen } = calcPnl(t);
-        totalOz += Number(t.oz || 0);
-        if (isOpen) {
-          openCount++;
-        } else {
-          closedCount++;
-          netUsd += usd;
-          netThb += thb;
-          if (usd > 0) wins++; else if (usd < 0) losses++;
-        }
-      });
-
-      const kpiUsdEl = document.getElementById('kpiNetUsd');
-      kpiUsdEl.textContent = fmtUsd(netUsd);
-      kpiUsdEl.className = 'kpi-val mono ' + pnlClass(netUsd);
-      document.getElementById('kpiNetThb').textContent = '≈ ' + fmtThb(netThb);
-      document.getElementById('kpiTotalOz').textContent = totalOz.toFixed(3) + ' oz';
-      document.getElementById('kpiTradeCount').textContent = closedCount + ' ปิดแล้ว / ' + openCount + ' เปิดอยู่';
-      const winRate = (wins + losses) ? (wins / (wins + losses)) * 100 : 0;
-      document.getElementById('kpiWinRate').textContent = winRate.toFixed(1) + '%';
-      document.getElementById('kpiWinLoss').textContent = 'ชนะ ' + wins + ' / แพ้ ' + losses;
-
-      const activeGoalYear = selectedYear === 'ALL' ? '2026' : selectedYear;
-      const yearNet = allTrades.filter(t => t.date.startsWith(activeGoalYear) && !isTradeOpen(t)).reduce((s, t) => s + calcPnl(t).usd, 0);
-      const targetUsd = Number(getYearConfig(meta, activeGoalYear).forecast) || 20000;
-      document.getElementById('kpiTargetYear').textContent = activeGoalYear;
-      document.getElementById('kpiGoalPct').textContent = targetUsd > 0 ? ((yearNet / targetUsd) * 100).toFixed(1) + '%' : '0.0%';
-      document.getElementById('kpiGoalBar').style.width = targetUsd > 0 ? Math.max(0, Math.min(100, (yearNet / targetUsd) * 100)) + '%' : '0%';
-
-      const dailyMonthWrap = document.getElementById('dailyMonthFilterWrap');
-      const monthSelect = document.getElementById('filterDailyMonth');
-      const pageSizeWrap = document.getElementById('pageSizeWrap');
-
-      pageSizeWrap.style.display = currentTab === 'ledger' ? 'flex' : 'none';
-
-      if (currentTab === 'daily') {
-        dailyMonthWrap.style.display = 'flex';
-        const closedTrades = trades.filter(t => !isTradeOpen(t));
-        const months = Array.from(new Set(closedTrades.map(t => t.date.slice(0, 7)))).sort().reverse();
-        const currentMonthVal = monthSelect.value;
-        const activeMonth = months.includes(currentMonthVal) ? currentMonthVal : (months[0] || '');
-
-        monthSelect.innerHTML = months.length
-          ? months.map(ym => {
-              const [y, m] = ym.split('-');
-              const label = (THAI_MONTHS[parseInt(m, 10) - 1] || m) + ' ' + y;
-              return '<option value="' + ym + '"' + (ym === activeMonth ? ' selected' : '') + '>' + label + '</option>';
-            }).join('')
-          : '<option value="">ไม่มีข้อมูลเดือน</option>';
-      } else {
-        dailyMonthWrap.style.display = 'none';
-      }
-
-      renderTable(trades, meta);
-    }
-
-    function aggregateBy(trades, keyFn, labelFn) {
-      const map = new Map();
-      trades.forEach(t => {
-        if (isTradeOpen(t)) return;
-        const k = keyFn(t);
-        if (!map.has(k)) map.set(k, { key: k, label: labelFn(t, k), count: 0, oz: 0, usd: 0, thb: 0, wins: 0 });
-        const row = map.get(k);
-        const { usd, thb } = calcPnl(t);
-        row.count++; row.oz += Number(t.oz || 0); row.usd += usd; row.thb += thb;
-        if (usd > 0) row.wins++;
-      });
-      return Array.from(map.values()).sort((a, b) => b.key.localeCompare(a.key));
-    }
-
-    function renderTable(trades, meta) {
-      const thead = document.getElementById('tableHead');
-      const tbody = document.getElementById('tableBody');
-      const paginationBar = document.getElementById('paginationBar');
-
-      if (currentTab === 'ledger') {
-        const closedTrades = trades.filter(t => !isTradeOpen(t));
-        const pageSizeVal = document.getElementById('pageSizeSelect').value;
-        const totalItems = closedTrades.length;
-
-        let visibleTrades = closedTrades;
-        if (pageSizeVal !== 'All' && totalItems > 0) {
-          const perPage = parseInt(pageSizeVal, 10);
-          const totalPages = Math.max(1, Math.ceil(totalItems / perPage));
-          if (currentPage > totalPages) currentPage = totalPages;
-          const startIdx = (currentPage - 1) * perPage;
-          visibleTrades = closedTrades.slice(startIdx, startIdx + perPage);
-
-          paginationBar.style.display = 'flex';
-          document.getElementById('paginationInfo').textContent = 'แสดง ' + (startIdx + 1) + '–' + Math.min(startIdx + perPage, totalItems) + ' จาก ' + totalItems + ' รายการที่ปิดแล้ว';
-          document.getElementById('pageIndicator').textContent = currentPage + ' / ' + totalPages;
-          document.getElementById('prevPageBtn').disabled = currentPage <= 1;
-          document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
-        } else {
-          paginationBar.style.display = 'none';
-        }
-
-        thead.innerHTML = '<tr><th>วันที่</th><th>ฝั่ง</th><th class="right">V(oz)</th><th class="right">Entry (USD)</th><th class="right">Exit (USD)</th><th class="right">กำไร/ขาดทุน (USD)</th><th class="right">เทียบเงินบาท</th><th>หมายเหตุ</th><th class="center">จัดการ</th></tr>';
-        tbody.innerHTML = visibleTrades.length ? visibleTrades.map(t => {
-          const { usd, thb } = calcPnl(t);
-          return '<tr>' +
-            '<td class="mono">' + t.date + '</td>' +
-            '<td><span class="badge ' + (t.side === 'BUY' ? 'badge-buy' : 'badge-sell') + '">' + t.side + '</span></td>' +
-            '<td class="mono right gold">' + Number(t.oz).toFixed(3) + '</td>' +
-            '<td class="mono right">' + Number(t.entry).toFixed(2) + '</td>' +
-            '<td class="mono right">' + Number(t.exit).toFixed(2) + '</td>' +
-            '<td class="mono right ' + pnlClass(usd) + '">' + fmtUsd(usd) + '</td>' +
-            '<td class="mono right">' + fmtThb(thb) + '</td>' +
-            '<td>' + (t.note || '-') + '</td>' +
-            '<td class="center" style="white-space:nowrap;">' +
-              '<button class="btn btn-sm" title="แก้ไขรายการ" onclick="editTrade(' + t.id + ')">✎</button> ' +
-              '<button class="btn btn-sm" title="ลบรายการ" onclick="deleteTrade(' + t.id + ')">✕</button>' +
-            '</td>' +
-          '</tr>';
-        }).join('') : '<tr><td colspan="9" class="center muted">ยังไม่มีรายการซื้อขายที่ปิดสถานะ</td></tr>';
-        return;
-      }
-
-      paginationBar.style.display = 'none';
-
-      let rows = [], periodTitle = 'ช่วงเวลา';
-      if (currentTab === 'daily') {
-        periodTitle = 'วันที่ (Daily Closing)';
-        const selectedMonth = document.getElementById('filterDailyMonth').value;
-        const monthFiltered = selectedMonth ? trades.filter(t => t.date.startsWith(selectedMonth)) : [];
-        rows = aggregateBy(monthFiltered, t => t.date, t => t.date);
-      } else if (currentTab === 'weekly') {
-        periodTitle = 'สัปดาห์ของเดือน (Weekly Total)';
-        rows = aggregateBy(trades, t => getMonthWeekKey(t.date), t => formatMonthWeekLabel(t.date));
-      } else if (currentTab === 'monthly') {
-        periodTitle = 'เดือน (Monthly Summary)';
-        rows = aggregateBy(trades, t => t.date.slice(0, 7), t => { const [y, m] = t.date.slice(0, 7).split('-'); return (THAI_MONTHS[parseInt(m, 10) - 1] || m) + ' ' + y; });
-      } else if (currentTab === 'yearly') {
-        periodTitle = 'ปี (Yearly Summary)';
-        rows = aggregateBy(trades, t => t.date.slice(0, 4), t => 'ปี ' + t.date.slice(0, 4));
-      }
-
-      thead.innerHTML = '<tr><th>' + periodTitle + '</th><th class="right">จำนวนไม้</th><th class="right">Win Rate</th><th class="right">ปริมาณรวม V(oz)</th><th class="right">กำไร/ขาดทุน (USD)</th><th class="right">กำไร/ขาดทุน (THB)</th>' + (currentTab === 'yearly' ? '<th class="right">เทียบ Forecast ปี</th>' : '') + '</tr>';
-      tbody.innerHTML = rows.length ? rows.map(r => {
-        const wr = r.count ? ((r.wins / r.count) * 100).toFixed(1) + '%' : '0.0%';
-        const forecastVal = Number(getYearConfig(meta, r.key).forecast || 0);
-        const goalCol = currentTab === 'yearly' ? '<td class="mono right gold">' + (forecastVal > 0 ? ((r.usd / forecastVal) * 100).toFixed(1) + '% ของ ' + fmtNum(forecastVal) : '-') + '</td>' : '';
-        return '<tr><td><strong>' + r.label + '</strong></td><td class="mono right">' + r.count + '</td><td class="mono right sky">' + wr + '</td><td class="mono right gold">' + r.oz.toFixed(3) + ' oz</td><td class="mono right ' + pnlClass(r.usd) + '">' + fmtUsd(r.usd) + '</td><td class="mono right">' + fmtThb(r.thb) + '</td>' + goalCol + '</tr>';
-      }).join('') : '<tr><td colspan="7" class="center muted">ไม่มีข้อมูลสรุปในช่วงเวลานี้</td></tr>';
-    }
-
-    document.getElementById('fDate').value = new Date().toISOString().slice(0, 10);
-    render();
-  </script>
-</body>
-</html>
+      previewEl.textContent = (usd > 0 ? '+
