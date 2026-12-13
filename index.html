@@ -1,813 +1,533 @@
-แก้ไขด้วยแอปเอกสาร
-ปรับแก้ แสดงความคิดเห็น และแชร์กับคนอื่นเพื่อแก้ไขไปพร้อมๆ กัน
-ไม่ใช้แอป
-
-Gold Wallet Trading Ledger Web App (Code)
-
-โค้ดเว็บแอปบันทึกและสรุปยอดซื้อขายทองคำ (Gold Wallet Ledger)
-เว็บแอปไฟล์เดียว (Standalone HTML + CSS + JavaScript + LocalStorage) ออกแบบตามโครงสร้างสมุดบันทึก Gold wallet 26_261210_224359.pdf รองรับ:
-
-ฟอร์มบันทึกรายการซื้อขายอย่างง่าย: วันที่, ฝั่ง BUY/SELL, ปริมาณ V(oz), ราคาเข้า–ราคาปิด (USD), เรทเงินบาท และหมายเหตุ พร้อมคำนวณกำไร/ขาดทุนแบบ Real-time
-ตารางสรุปผลอัตโนมัติ 4 มุมมอง: รายการทั้งหมด (Daily Ledger), สรุปรายวัน (Daily Closing), สรุปรายสัปดาห์ (Weekly Total), สรุปรายเดือน (ม.ค.–ธ.ค.) และสรุปรายปี
-แผนเป้าหมายเติบโต (2024–2030): ตั้งเป้าหมายกำไรรายปีและแสดงแถบความคืบหน้าเทียบกับยอดทำได้จริง
-ส่งออกข้อมูล CSV: ดาวน์โหลดรายการทั้งหมดไปเปิดใน Excel / Google Sheets ได้ทันที
----
-
-วิธีใช้งาน
-คัดลอกโค้ดด้านล่างทั้งหมดไปบันทึกเป็นไฟล์ชื่อ gold-wallet-app.html
-ดับเบิลคลิกเปิดไฟล์ด้วยเบราว์เซอร์ใดก็ได้ ข้อมูลจะถูกบันทึกอัตโนมัติในเบราว์เซอร์ (LocalStorage)
----
-
 <!DOCTYPE html>
-
 <html lang="th">
-
 <head>
-
   <meta charset="UTF-8" />
-
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
   <title>Gold Wallet Trading Ledger — บันทึกและสรุปยอดซื้อขายทองคำ</title>
-
   <style>
-
     :root {
-
       --bg: #0f172a;
-
       --card: #111827;
-
       --border: #1e293b;
-
       --gold: #f59e0b;
-
       --gold-light: #fcd34d;
-
       --green: #34d399;
-
       --red: #fb7185;
-
       --sky: #38bdf8;
-
       --text: #f8fafc;
-
       --muted: #94a3b8;
-
     }
-
     * { box-sizing: border-box; }
-
     body {
-
       margin: 0;
-
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
-
       background: var(--bg);
-
       color: var(--text);
-
       line-height: 1.5;
-
     }
-
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-
     header {
-
       background: #0b1120;
-
       border-bottom: 1px solid rgba(245, 158, 11, 0.3);
-
       padding: 16px 24px;
-
       position: sticky;
-
       top: 0;
-
       z-index: 10;
-
     }
-
     .container { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
-
     .header-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-
     .brand { display: flex; align-items: center; gap: 12px; }
-
     .logo {
-
       width: 40px; height: 40px; border-radius: 10px;
-
       background: linear-gradient(135deg, #fbbf24, #d97706);
-
       color: #0f172a; font-weight: 800; font-size: 18px;
-
       display: flex; align-items: center; justify-content: center;
-
     }
-
     h1 { margin: 0; font-size: 18px; color: var(--gold-light); }
-
     .subtitle { margin: 0; font-size: 12px; color: var(--muted); }
-
     .btn {
-
       padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 600;
-
       cursor: pointer; border: 1px solid var(--border); background: #1e293b; color: var(--text);
-
     }
-
     .btn:hover { background: #334155; }
-
     .btn-gold { background: var(--gold); color: #0f172a; border-color: var(--gold); }
-
     .btn-gold:hover { background: var(--gold-light); }
-
+    .btn-sm { padding: 5px 9px; font-size: 11px; }
     main { padding: 24px 0 48px; display: grid; gap: 20px; }
-
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-
     .grid-main { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
-
     @media (max-width: 900px) { .grid-main { grid-template-columns: 1fr; } }
-
     .card {
-
       background: var(--card); border: 1px solid var(--border);
-
       border-radius: 16px; padding: 20px;
-
     }
-
+    .card.editing { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35); }
     .card h2 { margin: 0 0 12px; font-size: 15px; color: var(--gold-light); }
-
     .kpi-label { font-size: 12px; color: var(--muted); }
-
     .kpi-val { font-size: 24px; font-weight: 700; margin: 4px 0; }
-
     .kpi-sub { font-size: 12px; color: var(--muted); }
-
     .pos { color: var(--green); }
-
     .neg { color: var(--red); }
-
     .gold { color: var(--gold-light); }
-
     .sky { color: var(--sky); }
-
+    .muted { color: var(--muted); }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
-
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-
     input, select {
-
       width: 100%; padding: 9px 12px; border-radius: 10px;
-
       background: #090d16; border: 1px solid #334155; color: var(--text); font-size: 13px;
-
     }
-
     input:focus, select:focus { outline: none; border-color: var(--gold); }
-
     .tabs { display: flex; flex-wrap: wrap; gap: 6px; background: #090d16; padding: 5px; border-radius: 12px; border: 1px solid var(--border); }
-
     .tab-btn {
-
       padding: 7px 12px; border-radius: 8px; border: none; background: transparent;
-
       color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
-
     }
-
     .tab-btn.active { background: var(--gold); color: #0f172a; }
-
     .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
-
     .table-wrap { overflow-x: auto; }
-
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-
     th { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 11px; text-transform: uppercase; }
-
     td { padding: 11px 12px; border-bottom: 1px solid rgba(30, 41, 59, 0.7); }
-
     tr:hover td { background: rgba(30, 41, 59, 0.35); }
-
     .right { text-align: right; }
-
     .center { text-align: center; }
-
-    .badge { padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
-
+    .badge { padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; display: inline-block; }
     .badge-buy { background: rgba(52, 211, 153, 0.15); color: var(--green); }
-
     .badge-sell { background: rgba(251, 113, 133, 0.15); color: var(--red); }
-
+    .badge-open { background: rgba(245, 158, 11, 0.18); color: var(--gold-light); border: 1px solid rgba(245, 158, 11, 0.35); }
     .progress { width: 100%; height: 6px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-top: 6px; }
-
     .progress-bar { height: 100%; background: linear-gradient(90deg, var(--gold), var(--green)); }
-
     .plan-item { background: #090d16; border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; font-size: 12px; }
-
   </style>
-
 </head>
-
 <body>
-
   <header>
-
     <div class="container header-inner">
-
       <div class="brand">
-
         <div class="logo">Au</div>
-
         <div>
-
           <h1>GOLD WALLET LEDGER</h1>
-
-          <p class="subtitle">ระบบบันทึกและสรุปยอดซื้อขายทองคำ (โครงสร้างตาม Gold wallet 26_261210_224359.pdf)</p>
-
+          <p class="subtitle">ระบบบันทึกและสรุปยอดซื้อขายทองคำ</p>
         </div>
-
       </div>
-
       <div style="display:flex;gap:8px;">
-
         <button class="btn" onclick="exportCSV()">ส่งออก CSV</button>
-
         <button class="btn" onclick="resetSampleData()">โหลดข้อมูลตัวอย่าง</button>
-
       </div>
-
     </div>
-
   </header>
 
-
   <div class="container">
-
     <main>
-
       <section class="grid-4">
-
         <div class="card">
-
           <div class="kpi-label">กำไร/ขาดทุนสุทธิ (USD)</div>
-
           <div id="kpiNetUsd" class="kpi-val mono pos">$0.00</div>
-
           <div id="kpiNetThb" class="kpi-sub mono">≈ ฿0.00</div>
-
         </div>
-
         <div class="card">
-
           <div class="kpi-label">ปริมาณการเทรดรวม V(oz)</div>
-
           <div id="kpiTotalOz" class="kpi-val mono gold">0.000 oz</div>
-
-          <div id="kpiTradeCount" class="kpi-sub">0 รายการปิดสถานะ</div>
-
+          <div id="kpiTradeCount" class="kpi-sub">0 ปิดแล้ว / 0 เปิดอยู่</div>
         </div>
-
         <div class="card">
-
           <div class="kpi-label">อัตราชนะ (Win Rate)</div>
-
           <div id="kpiWinRate" class="kpi-val mono sky">0.0%</div>
-
           <div id="kpiWinLoss" class="kpi-sub">ชนะ 0 / แพ้ 0</div>
-
         </div>
-
         <div class="card">
-
           <div class="kpi-label">ความคืบหน้าเป้าหมายปี <span id="kpiTargetYear">2026</span></div>
-
           <div id="kpiGoalPct" class="kpi-val mono gold">0.0%</div>
-
           <div class="progress"><div id="kpiGoalBar" class="progress-bar" style="width:0%"></div></div>
-
         </div>
-
       </section>
-
 
       <section class="grid-main">
-
-        <div class="card">
-
-          <h2>+ บันทึกรายการซื้อขายทองคำ (กรอกอย่างง่าย)</h2>
-
-          <form id="tradeForm" onsubmit="addTrade(event)">
-
+        <div class="card" id="tradeFormCard">
+          <h2 id="formTitle">+ บันทึกรายการซื้อขายทองคำ</h2>
+          <form id="tradeForm" onsubmit="saveTrade(event)">
             <div class="form-grid">
-
               <div>
-
                 <label>วันที่เทรด</label>
-
                 <input type="date" id="fDate" required />
-
               </div>
-
               <div>
-
                 <label>ฝั่ง (Side)</label>
-
                 <select id="fSide" onchange="previewPnl()">
-
                   <option value="BUY">BUY (ซื้อขึ้น / Long)</option>
-
                   <option value="SELL">SELL (ขายลง / Short)</option>
-
                 </select>
-
               </div>
-
               <div>
-
                 <label>ปริมาณ V(oz)</label>
-
                 <input type="number" step="0.001" min="0.001" id="fOz" placeholder="0.10" oninput="previewPnl()" required class="mono" />
-
               </div>
-
               <div>
-
                 <label>ราคาเข้า Entry (USD/oz)</label>
-
                 <input type="number" step="0.01" min="0" id="fEntry" placeholder="2650.50" oninput="previewPnl()" required class="mono" />
-
               </div>
-
               <div>
-
-                <label>ราคาปิด Exit (USD/oz)</label>
-
-                <input type="number" step="0.01" min="0" id="fExit" placeholder="2665.00" oninput="previewPnl()" required class="mono" />
-
+                <label>ราคาปิด Exit (เว้นว่างได้)</label>
+                <input type="number" step="0.01" min="0" id="fExit" placeholder="ยังไม่ปิดให้เว้นว่าง" oninput="previewPnl()" class="mono" />
               </div>
-
               <div>
-
                 <label>เรท THB/USD</label>
-
                 <input type="number" step="0.01" id="fFxRate" value="34.50" oninput="previewPnl()" class="mono" />
-
               </div>
-
             </div>
-
-            <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-top:12px;align-items:end;">
-
-              <div>
-
+            <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;align-items:end;">
+              <div style="flex:1;min-width:200px;">
                 <label>หมายเหตุ / กลยุทธ์</label>
-
                 <input type="text" id="fNote" placeholder="เช่น Sniper, Breakout, DCA..." />
-
               </div>
-
-              <button type="submit" class="btn btn-gold" style="padding:10px 14px;">
-
-                บันทึก (<span id="livePnlPreview" class="mono">$0.00</span>)
-
-              </button>
-
+              <div style="display:flex;gap:8px;">
+                <button type="button" id="cancelEditBtn" class="btn" style="display:none;padding:10px 14px;" onclick="cancelEdit()">ยกเลิก</button>
+                <button type="submit" id="submitBtn" class="btn btn-gold" style="padding:10px 16px;">
+                  บันทึก (<span id="livePnlPreview" class="mono">เปิดสถานะ</span>)
+                </button>
+              </div>
             </div>
-
           </form>
-
         </div>
-
 
         <div class="card">
-
           <h2>แผนเป้าหมายเติบโต (2024–2030)</h2>
-
           <div id="planList" style="max-height:190px;overflow-y:auto;"></div>
-
           <div style="display:flex;gap:6px;margin-top:10px;">
-
             <select id="planYearSelect" style="width:95px;"></select>
-
             <input type="number" id="planTargetInput" placeholder="เป้า (USD)" class="mono" />
-
             <button type="button" class="btn" onclick="saveYearGoal()">บันทึก</button>
-
           </div>
-
         </div>
-
       </section>
-
 
       <section class="card">
-
         <div class="toolbar">
-
           <div class="tabs">
-
             <button data-tab="ledger" class="tab-btn active" onclick="switchTab('ledger')">รายการทั้งหมด</button>
-
             <button data-tab="daily" class="tab-btn" onclick="switchTab('daily')">สรุปรายวัน</button>
-
             <button data-tab="weekly" class="tab-btn" onclick="switchTab('weekly')">สรุปรายสัปดาห์</button>
-
             <button data-tab="monthly" class="tab-btn" onclick="switchTab('monthly')">สรุปรายเดือน (ม.ค.–ธ.ค.)</button>
-
             <button data-tab="yearly" class="tab-btn" onclick="switchTab('yearly')">สรุปรายปี</button>
-
           </div>
-
           <div style="display:flex;align-items:center;gap:8px;">
-
             <label style="margin:0;">กรองปี:</label>
-
             <select id="filterYear" onchange="render()" style="width:140px;"></select>
-
           </div>
-
         </div>
-
         <div class="table-wrap">
-
           <table>
-
             <thead id="tableHead"></thead>
-
             <tbody id="tableBody"></tbody>
-
           </table>
-
         </div>
-
       </section>
-
     </main>
-
   </div>
 
-
   <script>
-
     const STORAGE_KEY = 'gold_wallet_trades_v1';
-
     const GOALS_KEY = 'gold_wallet_goals_v1';
-
     let currentTab = 'ledger';
-
+    let editingId = null;
 
     const DEFAULT_GOALS = { 2024: 5000, 2025: 10000, 2026: 20000, 2027: 35000, 2028: 55000, 2029: 80000, 2030: 120000 };
-
     const SAMPLE_TRADES = [
-
-      { id: 1, date: '2026-12-01', side: 'BUY', oz: 0.20, entry: 2630.00, exit: 2648.50, fxRate: 34.50, note: 'Breakout เช้า' },
-
-      { id: 2, date: '2026-12-03', side: 'SELL', oz: 0.15, entry: 2655.00, exit: 2640.00, fxRate: 34.45, note: 'Sniper แนวต้าน' },
-
-      { id: 3, date: '2026-12-04', side: 'BUY', oz: 0.25, entry: 2635.00, exit: 2628.00, fxRate: 34.40, note: 'Cut loss ตามแผน' },
-
-      { id: 4, date: '2026-12-08', side: 'BUY', oz: 0.30, entry: 2642.00, exit: 2671.00, fxRate: 34.55, note: 'Trend following' },
-
-      { id: 5, date: '2026-12-10', side: 'SELL', oz: 0.20, entry: 2685.00, exit: 2662.50, fxRate: 34.50, note: 'ปิดทำกำไรรายสัปดาห์' },
-
-      { id: 6, date: '2026-11-20', side: 'BUY', oz: 0.25, entry: 2610.00, exit: 2640.00, fxRate: 34.60, note: 'สรุปยอด พ.ย.' }
-
+      { id: 1, date: '2026-12-12', side: 'BUY', oz: 0.15, entry: 2660.00, exit: null, fxRate: 34.50, note: 'ถือรันเทรนด์ (ยังไม่ปิด)' },
+      { id: 2, date: '2026-12-01', side: 'BUY', oz: 0.20, entry: 2630.00, exit: 2648.50, fxRate: 34.50, note: 'Breakout เช้า' },
+      { id: 3, date: '2026-12-03', side: 'SELL', oz: 0.15, entry: 2655.00, exit: 2640.00, fxRate: 34.45, note: 'Sniper แนวต้าน' },
+      { id: 4, date: '2026-12-04', side: 'BUY', oz: 0.25, entry: 2635.00, exit: 2628.00, fxRate: 34.40, note: 'Cut loss ตามแผน' },
+      { id: 5, date: '2026-12-08', side: 'BUY', oz: 0.30, entry: 2642.00, exit: 2671.00, fxRate: 34.55, note: 'Trend following' },
+      { id: 6, date: '2026-12-10', side: 'SELL', oz: 0.20, entry: 2685.00, exit: 2662.50, fxRate: 34.50, note: 'ปิดทำกำไรรายสัปดาห์' }
     ];
 
-
     function loadTrades() {
-
       const raw = localStorage.getItem(STORAGE_KEY);
-
       if (!raw) { localStorage.setItem(STORAGE_KEY, JSON.stringify(SAMPLE_TRADES)); return [...SAMPLE_TRADES]; }
-
       return JSON.parse(raw);
-
     }
-
     function saveTrades(trades) { localStorage.setItem(STORAGE_KEY, JSON.stringify(trades)); }
-
     function loadGoals() { const raw = localStorage.getItem(GOALS_KEY); return raw ? JSON.parse(raw) : { ...DEFAULT_GOALS }; }
 
+    function isTradeOpen(t) {
+      return t.exit === null || t.exit === undefined || t.exit === '' || isNaN(Number(t.exit));
+    }
+
     function calcPnl(t) {
-
+      if (isTradeOpen(t)) return { usd: 0, thb: 0, isOpen: true };
       const diff = t.side === 'BUY' ? (t.exit - t.entry) : (t.entry - t.exit);
-
       const usd = diff * t.oz;
-
-      return { usd, thb: usd * (t.fxRate || 34.5) };
-
+      return { usd, thb: usd * (t.fxRate || 34.5), isOpen: false };
     }
 
     function previewPnl() {
-
       const side = document.getElementById('fSide').value;
-
       const oz = parseFloat(document.getElementById('fOz').value) || 0;
-
       const entry = parseFloat(document.getElementById('fEntry').value) || 0;
+      const exitRaw = document.getElementById('fExit').value;
+      const previewEl = document.getElementById('livePnlPreview');
+      if (!previewEl) return;
 
-      const exit = parseFloat(document.getElementById('fExit').value) || 0;
-
+      if (exitRaw === '' || isNaN(parseFloat(exitRaw))) {
+        previewEl.textContent = 'เปิดสถานะ';
+        return;
+      }
+      const exit = parseFloat(exitRaw);
       const { usd } = calcPnl({ side, oz, entry, exit });
-
-      document.getElementById('livePnlPreview').textContent = (usd >= 0 ? '+$' : '-$') + Math.abs(usd).toFixed(2);
-
+      previewEl.textContent = (usd >= 0 ? '+$' : '-$') + Math.abs(usd).toFixed(2);
     }
 
-    function addTrade(e) {
-
+    function saveTrade(e) {
       e.preventDefault();
-
       const trades = loadTrades();
+      const exitRaw = document.getElementById('fExit').value;
+      const exitVal = (exitRaw === '' || isNaN(parseFloat(exitRaw))) ? null : parseFloat(exitRaw);
 
-      trades.push({
-
-        id: Date.now(),
-
+      const payload = {
+        id: editingId || Date.now(),
         date: document.getElementById('fDate').value,
-
         side: document.getElementById('fSide').value,
-
         oz: parseFloat(document.getElementById('fOz').value),
-
         entry: parseFloat(document.getElementById('fEntry').value),
-
-        exit: parseFloat(document.getElementById('fExit').value),
-
+        exit: exitVal,
         fxRate: parseFloat(document.getElementById('fFxRate').value) || 34.5,
-
         note: document.getElementById('fNote').value.trim()
+      };
 
-      });
-
-      trades.sort((a, b) => b.date.localeCompare(a.date));
-
-      saveTrades(trades);
-
-      ['fOz', 'fEntry', 'fExit', 'fNote'].forEach(id => document.getElementById(id).value = '');
-
-      previewPnl();
-
-      render();
-
-    }
-
-    function deleteTrade(id) { saveTrades(loadTrades().filter(t => t.id !== id)); render(); }
-
-    function resetSampleData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(SAMPLE_TRADES)); render(); }
-
-    function saveYearGoal() {
-
-      const yr = document.getElementById('planYearSelect').value;
-
-      const val = parseFloat(document.getElementById('planTargetInput').value);
-
-      if (!isNaN(val) && val >= 0) {
-
-        const goals = loadGoals(); goals[yr] = val;
-
-        localStorage.setItem(GOALS_KEY, JSON.stringify(goals));
-
-        document.getElementById('planTargetInput').value = '';
-
-        render();
-
+      if (editingId) {
+        const idx = trades.findIndex(t => t.id === editingId);
+        if (idx !== -1) trades[idx] = payload;
+        cancelEdit();
+      } else {
+        trades.push(payload);
+        ['fOz', 'fEntry', 'fExit', 'fNote'].forEach(id => document.getElementById(id).value = '');
+        previewPnl();
       }
 
+      trades.sort((a, b) => b.date.localeCompare(a.date));
+      saveTrades(trades);
+      render();
+    }
+
+    function editTrade(id) {
+      const t = loadTrades().find(item => item.id === id);
+      if (!t) return;
+      editingId = id;
+      document.getElementById('fDate').value = t.date;
+      document.getElementById('fSide').value = t.side;
+      document.getElementById('fOz').value = t.oz;
+      document.getElementById('fEntry').value = t.entry;
+      document.getElementById('fExit').value = isTradeOpen(t) ? '' : t.exit;
+      document.getElementById('fFxRate').value = t.fxRate || 34.5;
+      document.getElementById('fNote').value = t.note || '';
+
+      document.getElementById('tradeFormCard').classList.add('editing');
+      document.getElementById('formTitle').textContent = '✎ แก้ไขรายการ / ใส่ราคาปิดเพื่อปิดสถานะ';
+      document.getElementById('submitBtn').innerHTML = 'อัปเดตรายการ (<span id="livePnlPreview" class="mono"></span>)';
+      document.getElementById('cancelEditBtn').style.display = 'inline-block';
+      previewPnl();
+
+      document.getElementById('tradeFormCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (isTradeOpen(t)) {
+        document.getElementById('fExit').focus();
+      }
+    }
+
+    function cancelEdit() {
+      editingId = null;
+      document.getElementById('tradeFormCard').classList.remove('editing');
+      document.getElementById('formTitle').textContent = '+ บันทึกรายการซื้อขายทองคำ';
+      document.getElementById('submitBtn').innerHTML = 'บันทึก (<span id="livePnlPreview" class="mono">เปิดสถานะ</span>)';
+      document.getElementById('cancelEditBtn').style.display = 'none';
+      ['fOz', 'fEntry', 'fExit', 'fNote'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('fDate').value = new Date().toISOString().slice(0, 10);
+      previewPnl();
+    }
+
+    function deleteTrade(id) {
+      if (editingId === id) cancelEdit();
+      saveTrades(loadTrades().filter(t => t.id !== id));
+      render();
+    }
+
+    function resetSampleData() {
+      cancelEdit();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(SAMPLE_TRADES));
+      render();
+    }
+
+    function saveYearGoal() {
+      const yr = document.getElementById('planYearSelect').value;
+      const val = parseFloat(document.getElementById('planTargetInput').value);
+      if (!isNaN(val) && val >= 0) {
+        const goals = loadGoals(); goals[yr] = val;
+        localStorage.setItem(GOALS_KEY, JSON.stringify(goals));
+        document.getElementById('planTargetInput').value = '';
+        render();
+      }
     }
 
     function getISOWeekKey(dateStr) {
-
       const d = new Date(dateStr + 'T00:00:00');
-
       const dayNum = d.getUTCDay() || 7;
-
       d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-
       const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-
       const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
-
       return d.getUTCFullYear() + '-W' + String(weekNo).padStart(2, '0');
-
     }
 
     function fmtUsd(v) { return (v > 0 ? '+$' : v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-
     function fmtThb(v) { return (v > 0 ? '+฿' : v < 0 ? '-฿' : '฿') + Math.abs(v).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-
     function pnlClass(v) { return v > 0 ? 'pos' : v < 0 ? 'neg' : ''; }
 
     function switchTab(tab) {
-
       currentTab = tab;
-
       document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
-
       render();
-
     }
 
     function exportCSV() {
-
       const trades = loadTrades();
-
-      const header = ['Date', 'Side', 'Volume_oz', 'Entry_USD', 'Exit_USD', 'FX_THB', 'PnL_USD', 'PnL_THB', 'Note'];
-
+      const header = ['Date', 'Side', 'Status', 'Volume_oz', 'Entry_USD', 'Exit_USD', 'FX_THB', 'PnL_USD', 'PnL_THB', 'Note'];
       const lines = [header.join(',')];
-
       trades.forEach(t => {
-
-        const { usd, thb } = calcPnl(t);
-
-        lines.push([t.date, t.side, t.oz, t.entry, t.exit, t.fxRate, usd.toFixed(2), thb.toFixed(2), '"' + (t.note || '').replace(/"/g, '""') + '"'].join(','));
-
+        const { usd, thb, isOpen } = calcPnl(t);
+        lines.push([
+          t.date,
+          t.side,
+          isOpen ? 'OPEN' : 'CLOSED',
+          t.oz,
+          t.entry,
+          isOpen ? '' : t.exit,
+          t.fxRate,
+          isOpen ? '' : usd.toFixed(2),
+          isOpen ? '' : thb.toFixed(2),
+          '"' + (t.note || '').replace(/"/g, '""') + '"'
+        ].join(','));
       });
-
       const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-
       const a = document.createElement('a');
-
       a.href = URL.createObjectURL(blob);
-
       a.download = 'gold_wallet_trades.csv';
-
       a.click();
-
     }
 
     function render() {
-
       const allTrades = loadTrades();
-
       const goals = loadGoals();
-
       const years = Array.from(new Set([...Object.keys(goals), ...allTrades.map(t => t.date.slice(0, 4))])).sort().reverse();
-
       const filterEl = document.getElementById('filterYear');
-
       const selectedYear = filterEl.value || 'ALL';
-
       filterEl.innerHTML = '<option value="ALL">ทุกปี (All Years)</option>' + years.map(y => '<option value="' + y + '"' + (y === selectedYear ? ' selected' : '') + '>' + y + '</option>').join('');
 
       const planSel = document.getElementById('planYearSelect');
-
       if (!planSel.options.length) {
-
         planSel.innerHTML = Object.keys(DEFAULT_GOALS).map(y => '<option value="' + y + '"' + (y === '2026' ? ' selected' : '') + '>ปี ' + y + '</option>').join('');
-
       }
 
       const trades = selectedYear === 'ALL' ? allTrades : allTrades.filter(t => t.date.startsWith(selectedYear));
-
-      let netUsd = 0, netThb = 0, totalOz = 0, wins = 0, losses = 0;
+      let netUsd = 0, netThb = 0, totalOz = 0, wins = 0, losses = 0, closedCount = 0, openCount = 0;
 
       trades.forEach(t => {
-
-        const { usd, thb } = calcPnl(t);
-
-        netUsd += usd; netThb += thb; totalOz += t.oz;
-
-        if (usd > 0) wins++; else if (usd < 0) losses++;
-
+        const { usd, thb, isOpen } = calcPnl(t);
+        totalOz += t.oz;
+        if (isOpen) {
+          openCount++;
+        } else {
+          closedCount++;
+          netUsd += usd;
+          netThb += thb;
+          if (usd > 0) wins++; else if (usd < 0) losses++;
+        }
       });
 
       const kpiUsdEl = document.getElementById('kpiNetUsd');
-
       kpiUsdEl.textContent = fmtUsd(netUsd);
-
       kpiUsdEl.className = 'kpi-val mono ' + pnlClass(netUsd);
-
       document.getElementById('kpiNetThb').textContent = '≈ ' + fmtThb(netThb);
-
       document.getElementById('kpiTotalOz').textContent = totalOz.toFixed(3) + ' oz';
-
-      document.getElementById('kpiTradeCount').textContent = trades.length + ' รายการปิดสถานะ';
-
+      document.getElementById('kpiTradeCount').textContent = closedCount + ' ปิดแล้ว / ' + openCount + ' เปิดอยู่';
       const winRate = (wins + losses) ? (wins / (wins + losses)) * 100 : 0;
-
       document.getElementById('kpiWinRate').textContent = winRate.toFixed(1) + '%';
-
       document.getElementById('kpiWinLoss').textContent = 'ชนะ ' + wins + ' / แพ้ ' + losses;
 
-
       const activeGoalYear = selectedYear === 'ALL' ? '2026' : selectedYear;
-
-      const yearNet = allTrades.filter(t => t.date.startsWith(activeGoalYear)).reduce((s, t) => s + calcPnl(t).usd, 0);
-
+      const yearNet = allTrades.filter(t => t.date.startsWith(activeGoalYear) && !isTradeOpen(t)).reduce((s, t) => s + calcPnl(t).usd, 0);
       const targetUsd = goals[activeGoalYear] || 20000;
-
       document.getElementById('kpiTargetYear').textContent = activeGoalYear;
-
       document.getElementById('kpiGoalPct').textContent = ((yearNet / targetUsd) * 100).toFixed(1) + '%';
-
       document.getElementById('kpiGoalBar').style.width = Math.max(0, Math.min(100, (yearNet / targetUsd) * 100)) + '%';
 
-
       document.getElementById('planList').innerHTML = Object.keys(goals).sort().map(y => {
-
-        const actual = allTrades.filter(t => t.date.startsWith(y)).reduce((s, t) => s + calcPnl(t).usd, 0);
-
+        const actual = allTrades.filter(t => t.date.startsWith(y) && !isTradeOpen(t)).reduce((s, t) => s + calcPnl(t).usd, 0);
         const goal = goals[y];
-
         const ratio = goal > 0 ? Math.min(100, Math.max(0, (actual / goal) * 100)) : 0;
-
         return '<div class="plan-item"><div style="display:flex;justify-content:space-between;"><span>ปี ' + y + '</span><span class="mono gold">เป้า $' + goal.toLocaleString() + '</span></div><div style="display:flex;justify-content:space-between;color:#94a3b8;margin-top:4px;"><span>จริง: <strong class="mono ' + pnlClass(actual) + '">' + fmtUsd(actual) + '</strong></span><span class="mono">' + ((actual / goal) * 100).toFixed(1) + '%</span></div><div class="progress"><div class="progress-bar" style="width:' + ratio + '%"></div></div></div>';
-
       }).join('');
 
-
       renderTable(trades, goals);
-
     }
 
     function aggregateBy(trades, keyFn, labelFn) {
-
       const map = new Map();
-
       trades.forEach(t => {
-
+        if (isTradeOpen(t)) return;
         const k = keyFn(t);
-
         if (!map.has(k)) map.set(k, { key: k, label: labelFn(t, k), count: 0, oz: 0, usd: 0, thb: 0, wins: 0 });
-
         const row = map.get(k);
-
         const { usd, thb } = calcPnl(t);
-
         row.count++; row.oz += t.oz; row.usd += usd; row.thb += thb;
-
         if (usd > 0) row.wins++;
-
       });
-
       return Array.from(map.values()).sort((a, b) => b.key.localeCompare(a.key));
-
     }
 
     function renderTable(trades, goals) {
-
       const thead = document.getElementById('tableHead');
-
       const tbody = document.getElementById('tableBody');
-
       if (currentTab === 'ledger') {
-
-        thead.innerHTML = '<tr><th>วันที่</th><th>ฝั่ง</th><th class="right">V(oz)</th><th class="right">Entry (USD)</th><th class="right">Exit (USD)</th><th class="right">กำไร/ขาดทุน (USD)</th><th class="right">เทียบเงินบาท</th><th>หมายเหตุ</th><th class="center">ลบ</th></tr>';
-
+        thead.innerHTML = '<tr><th>วันที่</th><th>ฝั่ง</th><th class="right">V(oz)</th><th class="right">Entry (USD)</th><th class="right">Exit (USD)</th><th class="right">กำไร/ขาดทุน (USD)</th><th class="right">เทียบเงินบาท</th><th>หมายเหตุ</th><th class="center">จัดการ</th></tr>';
         tbody.innerHTML = trades.length ? trades.map(t => {
-
-          const { usd, thb } = calcPnl(t);
-
-          return '<tr><td class="mono">' + t.date + '</td><td><span class="badge ' + (t.side === 'BUY' ? 'badge-buy' : 'badge-sell') + '">' + t.side + '</span></td><td class="mono right gold">' + t.oz.toFixed(3) + '</td><td class="mono right">' + t.entry.toFixed(2) + '</td><td class="mono right">' + t.exit.toFixed(2) + '</td><td class="mono right ' + pnlClass(usd) + '">' + fmtUsd(usd) + '</td><td class="mono right">' + fmtThb(thb) + '</td><td>' + (t.note || '-') + '</td><td class="center"><button class="btn" onclick="deleteTrade(' + t.id + ')">✕</button></td></tr>';
-
+          const { usd, thb, isOpen } = calcPnl(t);
+          const exitCell = isOpen ? '<span class="badge badge-open">ยังไม่ปิด</span>' : t.exit.toFixed(2);
+          const usdCell = isOpen ? '<span class="muted">รอปิดออเดอร์</span>' : fmtUsd(usd);
+          const thbCell = isOpen ? '-' : fmtThb(thb);
+          return '<tr>' +
+            '<td class="mono">' + t.date + '</td>' +
+            '<td><span class="badge ' + (t.side === 'BUY' ? 'badge-buy' : 'badge-sell') + '">' + t.side + '</span></td>' +
+            '<td class="mono right gold">' + t.oz.toFixed(3) + '</td>' +
+            '<td class="mono right">' + t.entry.toFixed(2) + '</td>' +
+            '<td class="mono right">' + exitCell + '</td>' +
+            '<td class="mono right ' + (isOpen ? '' : pnlClass(usd)) + '">' + usdCell + '</td>' +
+            '<td class="mono right">' + thbCell + '</td>' +
+            '<td>' + (t.note || '-') + '</td>' +
+            '<td class="center" style="white-space:nowrap;">' +
+              '<button class="btn btn-sm" title="แก้ไข / ปิดออเดอร์" onclick="editTrade(' + t.id + ')">✎</button> ' +
+              '<button class="btn btn-sm" title="ลบรายการ" onclick="deleteTrade(' + t.id + ')">✕</button>' +
+            '</td>' +
+          '</tr>';
         }).join('') : '<tr><td colspan="9" class="center">ยังไม่มีรายการซื้อขาย</td></tr>';
-
         return;
-
       }
 
       const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
-
       let rows = [], periodTitle = 'ช่วงเวลา';
-
       if (currentTab === 'daily') { periodTitle = 'วันที่ (Daily Closing)'; rows = aggregateBy(trades, t => t.date, t => t.date); }
-
       else if (currentTab === 'weekly') { periodTitle = 'สัปดาห์ (Weekly Total)'; rows = aggregateBy(trades, t => getISOWeekKey(t.date), (_, k) => 'สัปดาห์ ' + k); }
-
       else if (currentTab === 'monthly') { periodTitle = 'เดือน (Monthly Summary)'; rows = aggregateBy(trades, t => t.date.slice(0, 7), t => { const [y, m] = t.date.slice(0, 7).split('-'); return THAI_MONTHS[parseInt(m, 10) - 1] + ' ' + y; }); }
-
       else if (currentTab === 'yearly') { periodTitle = 'ปี (Yearly Summary)'; rows = aggregateBy(trades, t => t.date.slice(0, 4), t => 'ปี ' + t.date.slice(0, 4)); }
 
       thead.innerHTML = '<tr><th>' + periodTitle + '</th><th class="right">จำนวนไม้</th><th class="right">Win Rate</th><th class="right">ปริมาณรวม V(oz)</th><th class="right">กำไร/ขาดทุน (USD)</th><th class="right">กำไร/ขาดทุน (THB)</th>' + (currentTab === 'yearly' ? '<th class="right">เทียบเป้าหมายปี</th>' : '') + '</tr>';
-
       tbody.innerHTML = rows.length ? rows.map(r => {
-
         const wr = r.count ? ((r.wins / r.count) * 100).toFixed(1) + '%' : '0.0%';
-
         const goalCol = currentTab === 'yearly' ? '<td class="mono right gold">' + (goals[r.key] ? ((r.usd / goals[r.key]) * 100).toFixed(1) + '% ของ $' + goals[r.key].toLocaleString() : '-') + '</td>' : '';
-
         return '<tr><td><strong>' + r.label + '</strong></td><td class="mono right">' + r.count + '</td><td class="mono right sky">' + wr + '</td><td class="mono right gold">' + r.oz.toFixed(3) + ' oz</td><td class="mono right ' + pnlClass(r.usd) + '">' + fmtUsd(r.usd) + '</td><td class="mono right">' + fmtThb(r.thb) + '</td>' + goalCol + '</tr>';
-
       }).join('') : '<tr><td colspan="7" class="center">ไม่มีข้อมูลสรุปในช่วงเวลานี้</td></tr>';
-
     }
 
     document.getElementById('fDate').value = new Date().toISOString().slice(0, 10);
-
     render();
-
   </script>
-
 </body>
-
 </html>
